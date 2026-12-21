@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+node_modules
+.turbo
+dist
+.next
+coverage
+next-env.d.ts
+.verification
+
+# Next CLI manages both instruction blocks.
+apps/web/AGENTS.md

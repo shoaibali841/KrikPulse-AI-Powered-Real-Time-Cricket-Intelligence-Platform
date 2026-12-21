@@ -1,0 +1,349 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+  --background: #101a17;
+  --surface: #17241e;
+  --ink: #f2f2df;
+  --muted: #a8b4a9;
+  --accent: #d7f76b;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+}
+.shell {
+  max-width: 1320px;
+  margin: auto;
+  padding: 0 6%;
+}
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  padding: 12px;
+  background: var(--accent);
+  color: #101a17;
+  z-index: 10;
+}
+.skip-link:focus {
+  top: 12px;
+}
+header {
+  border-bottom: 1px solid #ffffff1a;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 34px;
+  margin-right: 10px;
+  border-radius: 8px 0;
+  background: var(--accent);
+  color: var(--background);
+  font-style: italic;
+}
+.brand-dot {
+  color: var(--accent);
+}
+.edition,
+.eyebrow,
+.status-tag,
+.card-top,
+.field-caption,
+.art-coordinate {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  font-weight: 700;
+}
+.edition {
+  color: var(--muted);
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: center;
+  gap: 34px;
+  padding: 72px 0 64px;
+  overflow: hidden;
+}
+.eyebrow {
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.eyebrow > span {
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+h1 {
+  margin: 24px 0 26px;
+  font-size: clamp(58px, 6.8vw, 91px);
+  line-height: 0.98;
+  letter-spacing: -5px;
+  font-weight: 800;
+}
+h1 > span {
+  color: var(--accent);
+}
+.subtitle {
+  max-width: 420px;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.intro {
+  max-width: 390px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.roadmap-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 30px;
+  background: var(--accent);
+  color: #142016;
+  padding: 16px 22px;
+  margin-top: 29px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 4px;
+}
+.roadmap-link:hover {
+  background: #e6ff98;
+}
+.field-art {
+  position: relative;
+  aspect-ratio: 0.92;
+  background: radial-gradient(ellipse, #284331 0, #182b20 52%, #101a17 74%);
+}
+.field-ring {
+  position: absolute;
+  border: 1px solid #c4df9b28;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+.ring-one {
+  inset: 8% 1%;
+}
+.ring-two {
+  inset: 17% 10%;
+}
+.ring-three {
+  inset: 27% 21%;
+  border-style: dashed;
+}
+.pitch {
+  position: absolute;
+  inset: 32% 39%;
+  background: #d9cb9220;
+  border: 1px solid #d9cb924d;
+  transform: rotate(24deg);
+}
+.crease {
+  position: absolute;
+  width: 134%;
+  height: 1px;
+  left: -17%;
+  background: #eeeedc9c;
+}
+.top {
+  top: 13%;
+}
+.bottom {
+  bottom: 13%;
+}
+.stumps {
+  position: absolute;
+  left: 42%;
+  width: 16%;
+  height: 10px;
+  border-left: 2px solid #e4e6c2;
+  border-right: 2px solid #e4e6c2;
+}
+.trajectory {
+  position: absolute;
+  width: 39%;
+  height: 37%;
+  top: 15%;
+  left: 37%;
+  border-right: 2px dashed #d7f76b96;
+  border-radius: 50%;
+  transform: rotate(24deg);
+}
+.ball {
+  position: absolute;
+  top: 15%;
+  right: 25%;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #df7654;
+  box-shadow: 0 0 35px #ed866536;
+  transform: rotate(-35deg);
+  border-right: 4px double #ffe4c7;
+}
+.field-caption {
+  position: absolute;
+  bottom: 12%;
+  width: 100%;
+  text-align: center;
+  color: #bfceaf;
+  font-size: 10px;
+}
+.art-coordinate {
+  position: absolute;
+  bottom: 2%;
+  width: 100%;
+  text-align: center;
+  color: #879582;
+  font-size: 9px;
+}
+.status-strip {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 25px;
+  border: 1px solid #c3dbaa26;
+  background: var(--surface);
+  border-radius: 4px;
+}
+.status-tag {
+  color: var(--accent);
+  white-space: nowrap;
+  font-size: 10px;
+}
+.status-strip p {
+  color: #c4cec1;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+.roadmap {
+  padding: 64px 0 72px;
+  scroll-margin-top: 28px;
+}
+h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -1px;
+  margin-top: 14px;
+}
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  margin-top: 32px;
+}
+.roadmap-card {
+  border-top: 1px solid #ffffff29;
+  padding-top: 20px;
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--accent);
+}
+.planned {
+  color: var(--muted);
+  font-size: 9px;
+  border: 1px solid #ffffff29;
+  border-radius: 3px;
+  padding: 4px 6px;
+}
+h3 {
+  margin: 24px 0 10px;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+.roadmap-card p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  max-width: 300px;
+}
+footer {
+  border-top: 1px solid #ffffff1a;
+  padding: 24px 0 30px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.footer-brand {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .shell {
+    padding: 0 6%;
+  }
+  .edition {
+    font-size: 8px;
+    letter-spacing: 0.6px;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 48px 0 30px;
+    gap: 20px;
+  }
+  h1 {
+    letter-spacing: -3px;
+  }
+  .field-art {
+    max-width: 390px;
+    width: 100%;
+    justify-self: center;
+    aspect-ratio: 1.2;
+  }
+  .status-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 20px;
+  }
+  .roadmap-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .roadmap {
+    padding: 48px 0;
+  }
+  .roadmap-card p {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

@@ -1,0 +1,4 @@
+// Business models and client generation are intentionally deferred to Phase 2.
+datasource db {
+  provider = "postgresql"
+}
