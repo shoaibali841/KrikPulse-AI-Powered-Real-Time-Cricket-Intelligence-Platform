@@ -1,6 +1,6 @@
 # Krikbuzz Live contract register
 
-H, S and L are implemented. `GET /api/auth/me` adds a protected current-user lookup
+H, S, L, M, D and X are implemented. `GET /api/auth/me` adds a protected current-user lookup
 returning `{id,email,name,role}`. See [authentication](authentication.md) for validation,
 status codes, JWT policy and limits. Keys are internal references. The official
 columns preserve the supplied contract. A dash means unspecified. Use
@@ -23,7 +23,54 @@ on X is explicitly prescribed per route. Keep evaluator paths and JSON fields un
 
 ## Proposed behavior and contract tests
 
-H remains unchanged. S and L describe implemented behavior; other feature responses
+### PHASE-03 match contracts
+
+M returns `{matches:[...]}`. Each persistent match has `id`, `simulated:true`,
+`cycleId` (UUID or null before the first ball), `cycleNumber`, `status` (`waiting`
+before the first cycle, otherwise `live`), `innings` (1/2/null), two `{id,name}`
+teams, `battingTeamId`, `score`, `target`, `lastSeq` and `lastResult`.
+Score is `{runs,wickets,legalBalls,overs,runRate}`; score/target/result can be null.
+`live` identifies the continuous match lifecycle, not a worker health guarantee;
+clients should inspect latest delivery timestamps for freshness. The completed
+innings/cycle stays visible until the next normal tick opens its successor.
+
+D defaults omitted since to zero. It accepts one canonical nonnegative safe
+integer (no signs, fractions, exponent notation, repeated values or leading zeros).
+Unknown query fields are rejected. Ahead-of-head is 400; unknown match is 404;
+head returns `{balls:[]}`. A repeatable-read snapshot returns every ball strictly
+after since through its committed head in ascending order, without a limit.
+Large full-history responses are an operational memory risk, not silently truncated.
+
+The shared `ballEventSchema` defines each event: `type:"ball"`, `matchId`, `seq`,
+`cycleId`, `inningsId`, `innings`, `overId`, `over`, `ballInOver`,
+`physicalDelivery`, `firstOfOver`, `legal`, `outcome`, `batRuns`, `runs`, `extras`,
+`wicket`, `strikerId`, `nonStrikerId`, `bowlerId`, `overComplete`,
+`inningsComplete`, `scoreAfter`, and ISO `recordedAt`. Extras have `wides`,
+`noBalls`, `byes`, `legByes`. Wicket is null or `{kind,playerId}`. The stable
+delivery identity is `(matchId,seq)`, never its over/ball label. Timestamps are
+database recording times within transactions that subsequently committed.
+
+X uses the existing bearer middleware and current database admin role. No bearer
+is 401, fan is 403, unknown match 404, invalid body/query 400. No body or `{}` is
+accepted. Success is 202 `{matchId,status:"running"}`. It uses the same due-time
+checked transaction as the worker; repeated calls cannot force early balls or
+fork loops. It ensures due advancement, not an OS process launch. Run the worker
+service separately for continuous demo production. No stop/reset endpoint exists.
+Unexpected persistence failures retain the existing generic 500 error envelope.
+
+Example public reads (local test ports):
+
+```bat
+curl.exe -fsS http://localhost:4100/api/matches
+curl.exe -fsS "http://localhost:4100/api/matches/demo/balls?since=0"
+```
+
+Use an actual admin bearer in a private API client for X. Do not paste bearer
+tokens into reports or shell history shared with others.
+
+### Remaining proposed behavior
+
+H remains unchanged. S, L, M, D and X describe implemented behavior; other feature responses
 remain proposals. Use JSON, validate server-side, reject unknown write fields,
 require an existing match for id, and validate a single nonnegative safe integer cursor.
 Return 400 for invalid input, 401 for missing/invalid bearer, 403 for wrong role,

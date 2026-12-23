@@ -5,7 +5,7 @@ All boxes await verification against the final candidate. Participant owns sign-
 ## Eligibility and timing
 
 - [ ] Verify public GitHub visibility while signed out and inspect remote creation metadata. Repository must be created after 21 December 2026, 12:00 AM. Confirm cutoff timezone. Local clone dates are insufficient.
-- [ ] Verify genuine commits across the 5 days using Git history and remote activity. Confirm which days count. No local commits at CODEX-01B inspection. Start reviewed commits promptly with human authorization.
+- [ ] Verify genuine commits across the 5 days using Git history and remote activity. Confirm which days count. No local commits at PHASE-01B inspection. Start reviewed commits promptly with human authorization.
 - [ ] Inspect current files and full Git history across branches and tags for secrets. Resolve findings before publication. Verify local environments excluded.
 - [ ] Submit by Sunday, 27 December 2026, 11:59 PM IST. Links lock once submitted. Verify exact repository and deployment links before final human action.
 

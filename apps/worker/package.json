@@ -10,6 +10,8 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@krikpulse/database": "workspace:*",
+    "@krikpulse/contracts": "workspace:*",
     "@krikpulse/config": "workspace:*",
     "@krikpulse/logger": "workspace:*"
   },

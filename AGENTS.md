@@ -22,4 +22,9 @@ Ground AI responses in persisted match facts. Never invent statistics. Say when 
 
 ## Engineering and evidence
 
+Use tool-independent PHASE-XX identifiers for development milestones, including
+letter suffixes, and lowercase phase-xx filenames. Preserve REVIEW-XX, GIT-XX,
+CI-XX, ADR identifiers and official competition requirement IDs. Keep genuine
+OpenAI Codex attribution and AI-assisted development disclosures accurate.
+
 Use strict TypeScript, clear module boundaries, reusable components, centralized validation, secure defaults, consistent errors, meaningful automated tests, minimal justified dependencies and accurate documentation. Avoid unjustified any types, compiler suppression, dead code, unnecessary abstractions, duplicated business logic and fake implementations. Report only measured results, distinguish skipped checks and keep the AI usage log accurate. Human review requires actual human review.

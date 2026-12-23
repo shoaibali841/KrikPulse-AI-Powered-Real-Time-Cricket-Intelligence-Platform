@@ -20,6 +20,8 @@
     "db:migrate": "pnpm --filter @krikpulse/database migrate:dev",
     "db:deploy": "pnpm --filter @krikpulse/database migrate:deploy",
     "db:status": "pnpm --filter @krikpulse/database migrate:status",
+    "demo:provision": "turbo run build --filter=@krikpulse/database... && node scripts/provision-demo.mjs",
+    "simulator:verify": "turbo run build --filter=@krikpulse/worker... && node scripts/verify-simulator.mjs",
     "admin:provision": "pnpm --filter @krikpulse/api admin:provision",
     "test:prepare": "pnpm --filter @krikpulse/config build && node scripts/prepare-test-db.mjs"
   },

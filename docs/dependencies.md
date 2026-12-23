@@ -25,7 +25,7 @@ Native ws, BullMQ and AI SDKs remain deferred. PostgreSQL 17.7 Alpine and
 Redis 7.4.7 Alpine use explicit tags, local bindings and persistent volumes;
 deployment hardening and image maintenance remain ongoing responsibilities.
 
-CODEX-02 adds @prisma/client and @prisma/adapter-pg 7.10.1, matching the installed
+PHASE-02 adds @prisma/client and @prisma/adapter-pg 7.10.1, matching the installed
 CLI; bcryptjs 3.0.3 for portable asynchronous password hashing; jose 6.3.1 for
 explicit JWT signing/verification; and redis 6.4.0 for shared atomic rate limiting.
 Root development dependencies reuse bcryptjs/jose/Express for integration tests.

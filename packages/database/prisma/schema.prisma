@@ -22,3 +22,89 @@ model User {
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 }
+
+model Team {
+  id          String   @id @default(uuid()) @db.Uuid
+  seedKey     String   @unique @db.VarChar(100)
+  name        String   @db.VarChar(100)
+  players     Player[]
+  homeMatches Match[]  @relation("Home")
+  awayMatches Match[]  @relation("Away")
+}
+
+model Player {
+  id       String @id @default(uuid()) @db.Uuid
+  teamId   String @db.Uuid
+  team     Team   @relation(fields: [teamId], references: [id])
+  position Int
+  name     String @db.VarChar(100)
+
+  @@unique([teamId, position])
+}
+
+model Match {
+  id            String       @id @db.VarChar(64)
+  homeId        String       @db.Uuid
+  awayId        String       @db.Uuid
+  home          Team         @relation("Home", fields: [homeId], references: [id])
+  away          Team         @relation("Away", fields: [awayId], references: [id])
+  maxLegalBalls Int          @default(120)
+  lastSeq       BigInt       @default(0)
+  nextDueAt     DateTime     @default(now()) @db.Timestamptz(3)
+  cycles        MatchCycle[]
+  balls         Ball[]
+}
+
+model MatchCycle {
+  id          String    @id @default(uuid()) @db.Uuid
+  matchId     String    @db.VarChar(64)
+  match       Match     @relation(fields: [matchId], references: [id])
+  number      Int
+  startedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
+  result      Json?
+  innings     Innings[]
+
+  @@unique([matchId, number])
+}
+
+model Innings {
+  id          String     @id @default(uuid()) @db.Uuid
+  cycleId     String     @db.Uuid
+  cycle       MatchCycle @relation(fields: [cycleId], references: [id])
+  number      Int
+  state       Json
+  completedAt DateTime?  @db.Timestamptz(3)
+  overs       Over[]
+
+  @@unique([cycleId, number])
+}
+
+model Over {
+  id            String    @id @default(uuid()) @db.Uuid
+  inningsId     String    @db.Uuid
+  innings       Innings   @relation(fields: [inningsId], references: [id])
+  number        Int
+  firstSeq      BigInt
+  lastSeq       BigInt
+  runs          Int       @default(0)
+  legalBalls    Int       @default(0)
+  physicalBalls Int       @default(0)
+  completedAt   DateTime? @db.Timestamptz(3)
+  balls         Ball[]
+
+  @@unique([inningsId, number])
+}
+
+model Ball {
+  matchId    String   @db.VarChar(64)
+  match      Match    @relation(fields: [matchId], references: [id])
+  seq        BigInt
+  overId     String   @db.Uuid
+  over       Over     @relation(fields: [overId], references: [id])
+  event      Json
+  recordedAt DateTime @db.Timestamptz(3)
+
+  @@id([matchId, seq])
+  @@index([overId])
+}

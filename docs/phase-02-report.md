@@ -1,4 +1,4 @@
-# CODEX-02 verification report
+# PHASE-02 verification report
 
 Date: 2026-12-23 (Asia/Calcutta). Updated for GIT-02 with user-reported human
 verification. Report/document review and the browser checks listed below are
@@ -10,7 +10,7 @@ Implemented persistent signup/login, signed bearer tokens, current-user lookup,
 fan/admin middleware, explicit admin provisioning, Redis authentication limits,
 shared schemas and functional signup/login forms with in-memory session state.
 The four pre-existing edits were retained. No staging, commit or push occurred.
-M2–M7/G1–G2 and CODEX-03 were not implemented.
+M2–M7/G1–G2 and PHASE-03 were not implemented.
 
 ## 2. Actual database schema
 
@@ -316,4 +316,14 @@ No commit has been created.
 browser and Windows shutdown checks are confirmed. Keyboard accessibility, hosted
 CI and the deployment concerns in section 20 remain outstanding; production
 readiness is not claimed. No staging, commit, push, backdating or history rewrite
-has been performed. Stop for approval; CODEX-03 has not started.
+has been performed. Stop for approval; PHASE-03 has not started.
+
+## PHASE-03 baseline update — 2026-12-23
+
+The user reports that both pushed hosted GitHub Actions runs passed:
+foundation `b6b99c8` in 58 seconds and authentication `f98a214` in 1 minute
+27 seconds. This resolves the hosted-CI item for those commits only. The earlier
+sections retain their historical pre-commit evidence and timing. PHASE-03's new
+changes have no hosted workflow result yet. Keyboard accessibility, trusted proxy
+configuration, Redis automatic recovery, session persistence improvements, bcrypt
+capacity testing and real Linux shutdown verification remain outstanding.

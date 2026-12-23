@@ -22,6 +22,8 @@
     "migrate:status": "prisma migrate status"
   },
   "dependencies": {
+    "@krikpulse/contracts": "workspace:*",
+    "@krikpulse/cricket-engine": "workspace:*",
     "@krikpulse/config": "workspace:*",
     "@prisma/client": "7.10.1",
     "@prisma/adapter-pg": "7.10.1"

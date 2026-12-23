@@ -1,6 +1,6 @@
 # Evidence plan
 
-Historical CODEX-01A evidence only. Vitest and Supertest passed 26 cases across tests/contract/config.test.ts (16), tests/contract/health.test.ts (4) and tests/integration/api.test.ts (6). These cover environment boundaries, strict H response, errors, limits, CORS, headers, IDs and safe logging. No business feature, deployed load or future test result is claimed.
+Historical PHASE-01A evidence only. Vitest and Supertest passed 26 cases across tests/contract/config.test.ts (16), tests/contract/health.test.ts (4) and tests/integration/api.test.ts (6). These cover environment boundaries, strict H response, errors, limits, CORS, headers, IDs and safe logging. No business feature, deployed load or future test result is claimed.
 
 ## Planned acceptance matrix
 

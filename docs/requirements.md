@@ -1,6 +1,6 @@
 # Krikbuzz Live: a live cricket match centre with AI.
 
-KrikPulse is the product. Source of official wording and points is the participant-supplied CODEX-01B statement. All design choices, phase assignments and evidence plans are internal. The tables here and [test matrix](test-strategy.md) join by ID. [Contract keys](api-contract.md) identify exact endpoints and per-route tests. [Roadmap](implementation-roadmap.md) defines dependencies. No future feature has passed acceptance.
+KrikPulse is the product. Source of official wording and points is the participant-supplied PHASE-01B statement. All design choices, phase assignments and evidence plans are internal. The tables here and [test matrix](test-strategy.md) join by ID. [Contract keys](api-contract.md) identify exact endpoints and per-route tests. [Roadmap](implementation-roadmap.md) defines dependencies. No future feature has passed acceptance.
 
 ## Official scope
 
@@ -24,23 +24,23 @@ B1-B3, SIM, H and SUB are internal identifiers. M1-M7, SIM, H and submission con
 
 ## Engineering ownership and acceptance
 
-| ID  | Phase and owner            | Contract and data dependencies                        | Acceptance evidence                                                                      | Risk or decision needed                                   | Current status                       |
-| --- | -------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------ |
-| H   | 01 API/contracts           | H, process only                                       | Exact 200 JSON                                                                           | Liveness alone cannot prove readiness                     | Implemented locally                  |
-| M1  | 02 API/database            | S L X, users and bearer identity                      | Automated auth/RBAC checks and human browser auth flows; X integration deferred to 03    | Keyboard verification and deployment concerns remain      | Implemented and locally verified     |
-| SIM | 03 worker/database         | M D X, teams, players, cycles, M1                     | Demo never needs manual start, gaps at most 3s, restart without duplicates               | Hosting sleep, cycle transition                           | Idle worker only                     |
-| M2  | 03 engine/worker/API       | M D W, SIM ordered balls                              | Recompute each snapshot including extras and illegal balls                               | Format and edge cases                                     | Reserved engine only                 |
-| M3  | 04 API/web                 | W D, M2 cursor and durable rows                       | All 50 deployed clients meet deadline and recover exact ordered suffix                   | Buffer overflow, clock error                              | HTTP boundary only                   |
-| M4  | 05 API/worker/database     | P R W, M1-M3 fan, over, settlement                    | One accepted pick before lock, one award, correct live totals                            | Meaning of next, incomplete overs, transitions and resets | Planned                              |
-| M5  | 06 API/ai                  | C W, M1 M3, approved chat and shared limiter          | Sixth blocked, abuse 422, only approved text reaches same match                          | Limit scope and provider failure                          | Planned                              |
-| M6  | 06 worker/API/ai           | Q W, M2 M3 delivery and batter facts                  | Every ball has one grounded AI line, independent live path, correct answers or refusal   | Model budget, injection, missing facts                    | Reserved AI only                     |
-| M7  | 07 web                     | H S L M D W P R C Q X, M1-M6 states                   | Mobile score, feed, picks, ranking, chat and Ask usable with keyboard and assistive tech | Focus and announcement overload                           | Landing page only                    |
-| G1  | 08 API                     | W D, M3 hubs and Redis                                | Two hubs see identical sequences after repair                                            | Pub/sub loss                                              | Local Redis configuration only       |
-| G2  | 06 worker/ai               | M6 final innings snapshot, proposed M detail          | Exactly three verified highlights once per finished innings                              | Sparse innings                                            | Planned                              |
-| B1  | 08 web/worker              | M2 wicket and consent, proposed subscription API      | One alert per wicket for subscribed devices                                              | Permission or unsupported browser                         | Planned                              |
-| B2  | 08 web                     | M D W, M7 last snapshot                               | Offline reload shows dated score and reconnect catches up                                | Stale cache                                               | Planned                              |
-| B3  | 08 web                     | Q, M6 speech transcript                               | Spoken request follows same grounding and refusal rules                                  | Consent, recognition errors                               | Planned                              |
-| SUB | 01B through 09 participant | H W and all deployed routes, Git and hosting evidence | [All submission conditions](submission-checklist.md) verified by human                   | Locked links, eligible dates, uptime                      | Open, no local commits at inspection |
+| ID  | Phase and owner            | Contract and data dependencies                        | Acceptance evidence                                                                      | Risk or decision needed                                   | Current status                                 |
+| --- | -------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
+| H   | 01 API/contracts           | H, process only                                       | Exact 200 JSON                                                                           | Liveness alone cannot prove readiness                     | Implemented locally                            |
+| M1  | 02 API/database            | S L X, users and bearer identity                      | Automated auth/RBAC including X and human browser auth flows                             | Keyboard verification and deployment concerns remain      | Implemented and locally verified               |
+| SIM | 03 worker/database         | M D X, teams, players, cycles, M1                     | Persisted cadence window, restart and concurrent producers                               | Hosted uptime and failure recovery                        | Implemented; local evidence in PHASE-03 report |
+| M2  | 03 engine/worker/API       | M D W, SIM ordered balls                              | Automated engine/persistence checks and GIT-03 human scoring, transitions and restart    | Supported subset; match UI and W deferred                 | Locally verified (backend scope); UI deferred  |
+| M3  | 04 API/web                 | W D, M2 cursor and durable rows                       | All 50 deployed clients meet deadline and recover exact ordered suffix                   | Buffer overflow, clock error                              | HTTP boundary only                             |
+| M4  | 05 API/worker/database     | P R W, M1-M3 fan, over, settlement                    | One accepted pick before lock, one award, correct live totals                            | Meaning of next, incomplete overs, transitions and resets | Planned                                        |
+| M5  | 06 API/ai                  | C W, M1 M3, approved chat and shared limiter          | Sixth blocked, abuse 422, only approved text reaches same match                          | Limit scope and provider failure                          | Planned                                        |
+| M6  | 06 worker/API/ai           | Q W, M2 M3 delivery and batter facts                  | Every ball has one grounded AI line, independent live path, correct answers or refusal   | Model budget, injection, missing facts                    | Reserved AI only                               |
+| M7  | 07 web                     | H S L M D W P R C Q X, M1-M6 states                   | Mobile score, feed, picks, ranking, chat and Ask usable with keyboard and assistive tech | Focus and announcement overload                           | Landing page only                              |
+| G1  | 08 API                     | W D, M3 hubs and Redis                                | Two hubs see identical sequences after repair                                            | Pub/sub loss                                              | Local Redis configuration only                 |
+| G2  | 06 worker/ai               | M6 final innings snapshot, proposed M detail          | Exactly three verified highlights once per finished innings                              | Sparse innings                                            | Planned                                        |
+| B1  | 08 web/worker              | M2 wicket and consent, proposed subscription API      | One alert per wicket for subscribed devices                                              | Permission or unsupported browser                         | Planned                                        |
+| B2  | 08 web                     | M D W, M7 last snapshot                               | Offline reload shows dated score and reconnect catches up                                | Stale cache                                               | Planned                                        |
+| B3  | 08 web                     | Q, M6 speech transcript                               | Spoken request follows same grounding and refusal rules                                  | Consent, recognition errors                               | Planned                                        |
+| SUB | 01B through 09 participant | H W and all deployed routes, Git and hosting evidence | [All submission conditions](submission-checklist.md) verified by human                   | Locked links, eligible dates, uptime                      | Open; PHASE-03 commit approval pending         |
 
 ### GIT-02 authentication evidence
 
@@ -53,10 +53,40 @@ app processes identified by the supplied inspection. These are human-reported
 results, alongside the earlier automated authentication/RBAC evidence.
 
 M1 is implemented and locally verified, not declared production-ready. Keyboard
-accessibility, hosted GitHub Actions CI, Linux shutdown verification, trusted proxy
+accessibility, Linux shutdown verification, trusted proxy
 configuration, Redis automatic recovery, session persistence improvements and bcrypt
 capacity testing remain outstanding. M7 and other feature requirements are not
-marked complete. See [the updated phase report](codex-02-report.md).
+marked complete. See [the updated phase report](phase-02-report.md).
+
+The user supplied successful hosted GitHub Actions results: foundation `b6b99c8`
+in 58 seconds and authentication `f98a214` in 1 minute 27 seconds. These are
+user-reported hosted results, not a PHASE-03 CI run. PHASE-03 is uncommitted;
+hosted CI remains unverified and Git approval is pending. Admin route X now
+has real PostgreSQL authorization/concurrency integration coverage. No M3/M4
+or subsequent feature acceptance is implied.
+
+### GIT-03 local acceptance evidence
+
+M2 is locally verified for the PHASE-03 backend scope. The user confirmed frontend,
+API, health and demo access; negative cursor 400 INVALID_CURSOR; unknown match
+404 MATCH_NOT_FOUND; and valid incremental CMD requests. Earlier browser errors
+were not reproduced; their cause remains unknown. Innings/cycle transitions and
+Comets' preserved six-run victory were observed. Sequence was 289 before stopping,
+then stable at 308 while the API remained available. Restart snapshot was 319;
+since=308 returned contiguous 309–324 without duplicates. No-ball 311 was correctly
+accounted and observed post-restart intervals were below three seconds. The user
+confirmed stopping the frontend after it initially remained running.
+
+A fresh read-only GIT-03 database audit found 351 contiguous deliveries, two cycles,
+three innings whose states replayed exactly, the preserved six-run result and the
+reported no-ball/suffix. Independent process inspection found no API/web/worker
+processes or listeners on 3100/4100; idle test shells and their launcher remained.
+This is not graceful shutdown evidence. Historical 126-test, typecheck, build and
+cadence results were not rerun for documentation-only changes.
+
+Match scoreboard UI and M3 onward remain unimplemented; no full competition or
+production acceptance is implied. Keyboard accessibility, hosted PHASE-03 CI and
+deployment concerns remain open. See [GIT-03 audit](phase-03-report.md#28-git-03-acceptance-and-precommit-audit).
 
 ## Official evaluation
 

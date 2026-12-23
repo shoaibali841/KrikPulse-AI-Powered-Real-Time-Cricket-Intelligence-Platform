@@ -1,6 +1,6 @@
-# CODEX-01A foundation audit
+# PHASE-01A foundation audit
 
-21 December 2026. Foundation checks passed locally. Human source review is pending. Stop here until approval. The CODEX-01 results below are historical.
+21 December 2026. Foundation checks passed locally. Human source review is pending. Stop here until approval. The PHASE-01 results below are historical.
 
 ## Scope and findings
 
@@ -26,11 +26,11 @@ Free GiB before and after the build and checks were C 3.32 to 3.31, D 56.04 to 5
 
 pnpm format:check passed. pnpm lint passed without warnings. pnpm typecheck passed 12 tasks. pnpm test passed 26 cases in three files (16 configuration, six integration, four contract). pnpm db:validate and docker compose config --quiet passed. One pnpm build verified changed production environment handling. Nine tasks succeeded including six cache hits.
 
-Skipped hosted CI, service startup, browser and endpoint checks. Prior CODEX-01 evidence and user manual checks cover those local services. Official M1-M7 and G1-G2 definitions await CODEX-01B. No compliance mapping or performance results inferred.
+Skipped hosted CI, service startup, browser and endpoint checks. Prior PHASE-01 evidence and user manual checks cover those local services. Official M1-M7 and G1-G2 definitions await PHASE-01B. No compliance mapping or performance results inferred.
 
 Changed AGENTS.md, .prettierignore, .env.example, turbo.json, apps/web/package.json, apps/web/next.config.ts, apps/web/src/lib/env.ts, apps/api/src/server.ts, packages/config/src/index.ts, packages/database/prisma.config.ts, tests/contract/config.test.ts, README.md, docs/ai-usage-log.md and this report.
 
-# CODEX-01 recovery and verification
+# PHASE-01 recovery and verification
 
 21 December 2026, Windows, repository root, main. No commit or push.
 
@@ -90,7 +90,7 @@ vitest 5.1.2
 zod 4.6.7
 ```
 
-## Historical CODEX-01A proposed first commit inventory
+## Historical PHASE-01A proposed first commit inventory
 
 ```text
 .editorconfig
@@ -171,4 +171,4 @@ The earlier GIT-01 combined runs served Next.js but stalled in both tsx watch ta
 
 Two clean root pnpm dev runs reported server.started and worker.started alongside Next.js Ready. Both returned 200 on the home page and the exact health JSON. Temporary comments triggered both watchers on insertion and removal. SHA-256 hashes matched the originals after restoration. One automated terminal Ctrl+C per run released both ports and removed the watched processes. The worker logged shutdown completion. The API logged shutdown start on the second run but its final line was not captured. Both compiled handlers separately logged completion on in-process SIGTERM. Human Windows console verification and Linux execution remain pending.
 
-The six planning documents added in CODEX-01B are ai-architecture.md, data-model.md, implementation-roadmap.md, performance-plan.md, submission-checklist.md and test-strategy.md under docs. Together with the historical inventory they account for 76 proposed files. The prior development advisory remains outstanding.
+The six planning documents added in PHASE-01B are ai-architecture.md, data-model.md, implementation-roadmap.md, performance-plan.md, submission-checklist.md and test-strategy.md under docs. Together with the historical inventory they account for 76 proposed files. The prior development advisory remains outstanding.

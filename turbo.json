@@ -21,6 +21,13 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": [
+        "SIM_INTERVAL_MS",
+        "SIM_POLL_MS",
+        "SIM_RETRY_BASE_MS",
+        "SIM_RETRY_MAX_MS",
+        "SIM_MAX_FAILURES",
+        "SIM_TRANSACTION_TIMEOUT_MS",
+        "WORKER_SHUTDOWN_TIMEOUT_MS",
         "API_PORT",
         "WEB_ORIGIN",
         "PORT",

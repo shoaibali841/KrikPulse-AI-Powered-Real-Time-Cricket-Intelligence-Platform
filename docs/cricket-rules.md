@@ -4,7 +4,41 @@
 
 Self-built always-live `demo` loops forever with at least one delivery every 3 seconds. Persist every delivery with seq. Show runs, wickets, legal-ball overs and run rate correct to the ball. M4 requires a next-over bucket before each over, locked at its start, one per fan per over, scored afterwards with a live leaderboard. Official wording is "10 for the right bucket, 3 for the next one."
 
-## Proposed engine rules requiring review
+## Implemented PHASE-03 subset
+
+Two fictional teams of eleven play two innings, 20 overs each by default. The
+persisted match quota is centrally defined as 120 legal deliveries; isolated tests
+use six. Five distinct bowlers rotate by over, giving at most four overs each in
+the default format. The home team bats first in each cycle; no toss is simulated.
+
+Supported outcomes are bat runs 0/1/2/3/4/6; a one-run wide; no-ball penalty plus
+0/1/2/3/4/6 bat runs; legal byes or leg-byes 1–4; and a zero-run bowled/caught
+dismissal on an ordinary legal ball. Wides/no-balls never consume a legal ball.
+No-ball grants a free hit carried through illegal deliveries; the sampler excludes
+wickets until that legal free hit is consumed. Four/six outcomes are boundaries;
+one/two/three are completed running. Odd running swaps strike; a completed over
+swaps ends too. Caught/bowled bring the next batter to the striker's end.
+
+This deliberately narrower subset supersedes the proposed dismissal list below:
+no run-out, stumping, no-ball byes, additional wide runs, overthrows, penalty runs,
+retirements, substitutions, dead-ball corrections, DLS, super over, or full official
+playing-conditions enforcement. No cumulative batter/bowler statistics are stored;
+events retain participant IDs and credited bat runs/extras for later derivation.
+It is a valid simulation subset, not a claim to implement all cricket laws.
+
+The engine stops at quota, ten wickets, or target. The winning boundary receives
+its full allowance; ordinary running stops at the needed run, and a winning
+no-ball penalty stops further bat-run credit. `outcome` retains the sampled input;
+`batRuns`, `runs`, `extras` and `scoreAfter` record the credited result. Equal final
+totals are a tie. Otherwise the result records the defending run margin or chasing
+wicket margin. Run rate is unavailable (`null`) at zero legal balls.
+
+Every physical delivery has a distinct public sequence. Over and ball-in-over
+labels describe legal positions and can repeat after illegal deliveries. The
+first physical delivery, even a wide/no-ball, creates the persisted over with
+`firstSeq`. A partial final over is not marked six-ball complete.
+
+## Original blueprint and deferred extensions
 
 Assume two teams of eleven, one innings each, 20 six-legal-ball overs per side. Use integer legal count L. Display floor(L/6) followed by a dot and L mod 6. Run rate is 6 times total runs divided by L, unavailable at zero. Round only for display. Store delivery order independently. Sum bat runs plus disjoint extras. Attribute only bat runs to batter totals. Model strike by completed crossings and end changes after overs.
 
@@ -13,6 +47,10 @@ Assume two teams of eleven, one innings each, 20 six-legal-ball overs per side. 
 - End at quota, ten wickets or successful chase, including winning extras. Chase target is first score plus one. Equal completed totals give a tie under this proposal. No rain adjustments or super over assumed. Persist final state before starting the next innings or cycle.
 
 ## Durable simulator
+
+PHASE-03 implements locked PostgreSQL advancement and immutable ball history as
+described in [ADR-006](decisions/ADR-006.md). The following original blueprint also
+mentions future prediction windows and outbox work; neither is implemented yet.
 
 Seed teams and rosters idempotently. Keep stable match id `demo` and separate cycle identity. Schedule below three seconds with measured headroom including transitions. Track actual commit gaps, alert on breaches, never backdate events. No AI wait. For every tick lock the match row, verify due time and expected cycle/seq against persisted state, reject stale jobs, derive the next event, allocate lastSeq + 1, close the prediction window on the first delivery, append the ball, update projections and next due time and insert outbox work in one transaction. Unique (matchId,seq) and expected predecessor protect retries. On restart read the committed head, rebuild from ordered events if needed, resume overdue work once. Never reset seq when opening another cycle. Multiple workers must recheck the same locked state. Record downtime honestly.
 

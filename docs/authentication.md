@@ -1,8 +1,8 @@
-# Authentication (CODEX-02)
+# Authentication (PHASE-02)
 
 The API implements signup, login and current-user lookup against PostgreSQL. The
 worker remains idle. No simulator or other M2–M7/G1–G2 feature is implemented here.
-See [verification and acceptance](codex-02-report.md) before treating M1 as complete.
+See [verification and acceptance](phase-02-report.md) before treating M1 as complete.
 
 ## Data and migration
 

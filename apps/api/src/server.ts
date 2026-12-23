@@ -5,6 +5,8 @@ import { createLogger } from '@krikpulse/logger';
 import { createApp } from './app.js';
 import { createAuthRouter } from './auth.js';
 import { createAuthLimiter } from './rate-limit.js';
+import { parseSimulatorEnv } from '@krikpulse/config';
+import { createMatchRouter } from './matches.js';
 
 const logger = createLogger('api');
 let cleanup = async () => {};
@@ -22,7 +24,14 @@ try {
   await limiter.redis.connect();
   const authRouter = await createAuthRouter(db, authConfig, limiter.middleware);
   // Explicit HTTP server is the future ws upgrade boundary; no WS protocol yet.
-  const server = createServer(createApp(config, logger, authRouter));
+  const server = createServer(
+    createApp(
+      config,
+      logger,
+      authRouter,
+      createMatchRouter(db, authConfig, parseSimulatorEnv(process.env)),
+    ),
+  );
   server.requestTimeout = config.API_REQUEST_TIMEOUT_MS;
   server.headersTimeout = config.API_HEADERS_TIMEOUT_MS;
   let stopping = false;

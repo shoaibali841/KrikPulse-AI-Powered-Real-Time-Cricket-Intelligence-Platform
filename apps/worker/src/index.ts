@@ -1,24 +1,52 @@
-import { loadRootEnv, parseWorkerEnv } from '@krikpulse/config';
+import {
+  loadRootEnv,
+  parseWorkerEnv,
+  parseSimulatorEnv,
+  parseDatabaseEnv,
+} from '@krikpulse/config';
+import { createDatabase } from '@krikpulse/database';
 import { createLogger } from '@krikpulse/logger';
+import { runSimulator } from './simulator.js';
 
 const logger = createLogger('worker');
+let cleanup = async () => {};
+let deadline: NodeJS.Timeout | undefined;
 try {
   loadRootEnv();
-  const config = parseWorkerEnv(process.env);
-  logger.info('worker.started', { environment: config.NODE_ENV, mode: 'idle-foundation' });
-  // Keeps the executable available for lifecycle verification; no job polling.
-  const keepAlive = setInterval(() => {}, 60_000);
-  let stopping = false;
+  const env = parseWorkerEnv(process.env);
+  const config = parseSimulatorEnv(process.env);
+  const db = createDatabase(parseDatabaseEnv(process.env));
+  cleanup = () => db.$disconnect();
+  const controller = new AbortController();
   const shutdown = (signal: string) => {
-    if (stopping) return;
-    stopping = true;
+    if (controller.signal.aborted) return;
     logger.info('shutdown.started', { signal });
-    clearInterval(keepAlive);
-    logger.info('shutdown.completed');
+    controller.abort();
+    deadline = setTimeout(() => {
+      logger.error('shutdown.timeout');
+      process.exit(1);
+    }, config.WORKER_SHUTDOWN_TIMEOUT_MS);
+    deadline.unref();
   };
   process.once('SIGINT', () => shutdown('SIGINT'));
   process.once('SIGTERM', () => shutdown('SIGTERM'));
+  // IPC supports controlled Windows verification; real Linux signals remain separate.
+  process.on('message', (message: unknown) => {
+    if (message === 'shutdown') shutdown('IPC');
+  });
+  await db.$connect();
+  logger.info('worker.started', { environment: env.NODE_ENV, intervalMs: config.SIM_INTERVAL_MS });
+  await runSimulator(db, config, logger, controller.signal);
+  await cleanup();
+  if (deadline) clearTimeout(deadline);
+  if (process.connected) process.disconnect();
+  logger.info('shutdown.completed');
 } catch {
-  logger.error('startup.failed', { reason: 'Invalid or unreadable configuration' });
+  await cleanup();
+  if (deadline) clearTimeout(deadline);
+  if (process.connected) process.disconnect();
+  logger.error('worker.failed', {
+    reason: 'Check configuration, provisioning and database availability',
+  });
   process.exitCode = 1;
 }

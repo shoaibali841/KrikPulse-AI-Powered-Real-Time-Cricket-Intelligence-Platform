@@ -1,7 +1,12 @@
 # Proposed PostgreSQL model
 
-The User model is implemented in CODEX-02; see [actual auth schema](authentication.md).
-All other rows below remain planning only. PK and unique keys imply indexes. FK references target the named PK unless noted. Use stable IDs, UTC timestamps and restricted deletes for historical references. Index foreign keys used in joins. Scope roster and side references to competing teams. Validate cross-row invariants in the same transaction. Store facts once and rebuild projections from them.
+The User model is implemented in PHASE-02; see [actual auth schema](authentication.md).
+The table below is the original multi-phase blueprint. The implemented PHASE-03
+schema and its differences are recorded at the end of this document; predictions,
+chat, AI, push and outbox remain planning only. PK and unique keys imply indexes.
+FK references target the named PK unless noted. Use stable IDs, UTC timestamps and
+restricted deletes for historical references. Validate cross-row invariants in the
+same transaction. Store facts once and rebuild projections from them.
 
 | Entity and purpose               | PK and foreign keys                                                                           | Unique and lookup indexes                                                | Owner, atomic write and lifecycle                                                                                                                   |
 | -------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,3 +48,29 @@ erDiagram
 ```
 
 Outbox references logical event keys across producers. No independent leaderboard table. Join settlements through predictions to overs and cycles. Match head and cached score must be reconstructible and updated in the ball transaction. Test constraints, rollback and restore before migration approval.
+
+## PHASE-03 implemented schema
+
+The original blueprint below covers later features too. The current Prisma schema
+implements User plus Team, Player, Match, MatchCycle, Innings, Over and Ball only.
+Team seedKey and roster `(teamId,position)` are unique. Match has two team FKs,
+format quota, JSON-safe BIGINT lastSeq and nextDueAt. There is no User change.
+MatchCycle has unique `(matchId,number)`, persisted result and completion time.
+Innings has unique `(cycleId,number)` and a shared-schema-validated JSON state.
+Partial unique indexes enforce at most one incomplete cycle per match and innings
+per cycle. CHECK constraints bound format, team distinction, roster positions,
+innings/over numbers, sequences and over counters. Migration SQL documents checks
+and partial indexes that Prisma schema syntax cannot represent.
+
+Over has unique `(inningsId,number)`, firstSeq, lastSeq, team runs, physical/legal
+counts and six-ball completion time. Ball has composite primary key `(matchId,seq)`,
+an indexed over FK, database recording timestamp and validated event JSON. The
+primary key provides ordered suffix retrieval. Foreign keys use RESTRICT, so
+deletion cannot silently erase history. Participant IDs in event/state JSON are
+validated against the persisted rosters by the engine/service, not individual SQL
+foreign keys. There are no per-player aggregate tables or public mutation APIs.
+
+Migration `202612230002_cricket` adds only these tables, indexes and checks.
+`202612230001_auth` is unchanged. Apply with `pnpm db:deploy`; provision demo
+metadata explicitly with `pnpm demo:provision`. Never reset or force db push.
+Transactions and snapshot semantics are explained in [ADR-006](decisions/ADR-006.md).

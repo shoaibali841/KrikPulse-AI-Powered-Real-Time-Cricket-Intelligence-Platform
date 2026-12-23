@@ -1,5 +1,24 @@
 # AI usage log
 
+## Phase naming standardization and REVIEW-03C — 2026-12-23
+
+Codex renamed development milestone identifiers to PHASE-XX, including future
+phases, and renamed the phase-02 and phase-03 reports. Tool attribution and the
+historical human/automated evidence remain intact; this is AI-assisted work.
+The user reported REVIEW-03C frontend regression checks: existing test-account
+login, correct identity, signed-in navigation, logout and re-login succeeded;
+browser refresh cleared the session as designed. No authentication regression
+was observed in those behaviors. Keyboard accessibility and other unperformed
+checks are not claimed.
+
+This pass changes documentation and naming policy only. Runtime/source/config,
+database data, environment secrets and existing implementation changes are
+preserved. No builds or application tests are rerun. Link/anchor checks, formatting,
+Git whitespace, secret/artifact scans and runtime-file byte comparisons validate
+the rename. See [naming report](phase-naming-report.md) for the fresh staging
+inventory, retained historical references and exact results. No staging, commit,
+push or history rewrite occurred; human approval remains pending.
+
 ## 2026-12-21 - Codex-assisted Phase 1 foundation
 
 - Tool: Codex in the user's local workspace.
@@ -18,11 +37,11 @@
 
 Recovery resumed after the storage interruption. Codex checked disk paths, repaired lint and validation failures, and ran local tests, build, Compose and HTTP checks. Visual review and human review remain pending.
 
-## CODEX-01A - 2026-12-21
+## PHASE-01A - 2026-12-21
 
 Codex audited the existing foundation, wrote the repository engineering policy, preserved Next CLI guidance, compared installed dependencies with manifests and the lockfile, checked advisories and file exclusions, tightened configuration and added regression tests. See the foundation report for results, limits and remaining work. Human source review remains pending.
 
-## CODEX-01B - 2026-12-21
+## PHASE-01B - 2026-12-21
 
 Codex translated the participant-supplied official statement into traceability, contract, architecture, testing, roadmap and submission documents. Design assumptions remain subject to review. The earlier foundation report records historical checks and its file inventory predates these additions. No business code, schema, dependencies, benchmarks or submission actions were involved. Human review and declaration remain pending.
 
@@ -34,7 +53,7 @@ Codex reviewed the proposed commit, reproduced a Windows development startup sta
 
 Codex updated the repository link, project title, landing page copy and metadata, and revised the README setup and troubleshooting steps for PowerShell and Linux/macOS. The review compared the documented commands with workspace scripts and configuration. No dependency installation, application build or feature implementation was performed. Human review remains pending.
 
-## CODEX-02 - 2026-12-23
+## PHASE-02 - 2026-12-23
 
 Codex implemented the User schema/migration, PostgreSQL client lifecycle, shared
 auth contracts, bcrypt hashing, JWT verification, database-backed RBAC, explicit
@@ -42,21 +61,21 @@ admin provisioning, Redis rate limiting and in-memory frontend authentication.
 It added real PostgreSQL/Redis tests, isolated test migration tooling, CI services
 and documentation while preserving the four pre-existing modified files.
 Scoped Prisma dependency overrides address advisories discovered by actual audits;
-see [the phase report](codex-02-report.md) for measured outcomes and limitations.
+see [the phase report](phase-02-report.md) for measured outcomes and limitations.
 Browser integration failed before page access; no browser or human review is claimed.
 No runtime AI provider, simulator, WebSocket, prediction or chat was implemented.
 No Git staging, commit or push was performed. Human review remains **pending**.
 
 ## REVIEW-02A - 2026-12-23
 
-The user confirmed human review of the CODEX-02 report and authentication
+The user confirmed human review of the PHASE-02 report and authentication
 documentation. Codex reviewed the complete working tree and auth boundaries,
 checked ignores and scoped dependency overrides, and confirmed the existing
 isolated database/migration and Redis with read-only checks. It prepared Windows
 CMD launch, shutdown and restoration instructions using child-process settings;
 the saved environment and data were unchanged. See [review preparation](review-02a.md).
 Only review documentation changed. No full test rerun, build, installation,
-staging, commit, push or CODEX-03 work occurred. Human browser acceptance and
+staging, commit, push or PHASE-03 work occurred. Human browser acceptance and
 deployment checks remain pending; the reported document review is not recorded
 as a broader source-security signoff.
 
@@ -78,4 +97,69 @@ audit, tests or builds and introduced no application features. Hosted CI, Linux
 shutdown, trusted proxy configuration, Redis recovery, session persistence
 improvements and bcrypt capacity testing remain open. No automatic staging,
 commit, push, backdating or history modification occurred. Awaiting human commit
-approval; CODEX-03 has not started.
+approval; PHASE-03 has not started.
+
+## PHASE-03 — 2026-12-23
+
+The user authorized persistent cricket scoring and simulation after the pushed
+foundation/authentication baseline. User-supplied hosted CI results are foundation
+`b6b99c8`: passed in 58 seconds; authentication `f98a214`: passed in 1 minute
+27 seconds. These are prior-commit results, not a PHASE-03 workflow claim.
+
+Codex implemented shared cricket contracts, a pure deterministic scoring engine,
+additive Prisma models/migration, explicit idempotent fictional demo provisioning,
+PostgreSQL-locked advancement, sequential worker scheduling and match REST routes
+with existing admin middleware. It added deterministic and real PostgreSQL tests,
+a repeatable two-worker cadence/restart harness and documentation/ADR-006. Existing
+account/landing UI and all 67 prior tests were preserved. No external dependency
+was added; the lockfile adds internal workspace edges only.
+
+The first full regression run passed 126 tests. A 61.036-second isolated observation
+committed 30 balls, with 2010/2071.828/2227 ms min/mean/max intervals, zero over
+3000 ms and no missing/duplicate sequences. Restart continued 30 to 31, then 33.
+Three worker shutdowns completed through controlled IPC; this is not proof of
+Linux OS signal delivery. See [PHASE-03 report](phase-03-report.md) for final checks,
+remaining limitations, process cleanup and manual instructions.
+
+Final checks passed: 14 typecheck/dependency tasks, 9 production build tasks, lint,
+Prisma generation/validation/migrations, both dependency audits and Compose health.
+The root development runner served frontend/health/match reads and committed balls
+against process-isolated test configuration. Its sandbox cleanup command failed;
+later process inspection found the runner already gone, no matching applications
+and no test-port listeners. Root-runner graceful shutdown is not claimed.
+
+The application calls no runtime AI provider. Match UI, WebSockets, predictions,
+chat and AI remain deferred. The required human review of PHASE-03 is pending.
+No staging, commit, push, history rewrite, backdating, database reset or volume
+deletion was performed. Existing saved environment configuration was preserved.
+
+## GIT-03 — 2026-12-23
+
+The user supplied manual acceptance evidence for frontend/API/health/demo access,
+400 INVALID_CURSOR and 404 MATCH_NOT_FOUND, valid incremental CMD requests,
+innings/cycle transitions and Comets' preserved six-run win. Earlier browser errors
+were not reproduced; cause unknown. Observed sequences were 289 before stop,
+stable 308 after stop with API available, restart snapshot 319, then contiguous
+309–324 for since=308 without duplicates. No-ball 311 was correctly accounted;
+observed post-restart gaps were below three seconds. The frontend initially
+remained running, then the user confirmed stopping it. These are human-reported
+results, not new automated benchmark measurements.
+
+Codex audited all 36 modified/untracked candidate files, read the repository policy,
+corrected stale architecture descriptions, and recorded M2 as locally verified
+for the backend scope. A read-only transaction in the existing isolated database
+verified 351 contiguous deliveries, replayed three innings across two cycles,
+confirmed the preserved six-run result and inspected no-ball 311 and 309–324.
+No database records were changed. Current process inspection found no API/web/worker
+processes or 3100/4100 listeners; three idle test CMD windows and the nested-shell
+launcher remain open. No graceful shutdown claim or process termination was made.
+
+New checks cover secret/artifact/large-file/unsafe-operation scans, Git hygiene,
+Compose health/configuration, storage, documentation formatting and diff whitespace.
+The secret scan matched only the pre-existing local example database password in
+`.env.example`; values were withheld. Historical 126 tests, 14 typecheck tasks,
+9 builds and dependency audits remain historical and were not repeated. This pass
+changed only README, ARCHITECTURE, requirements, the PHASE-03 report and this log;
+local audit scripts remain ignored. No features, dependencies, Git operations or
+PHASE-04 work were introduced. Awaiting human commit approval; hosted PHASE-03 CI,
+keyboard verification and deployment concerns remain open.

@@ -2,9 +2,9 @@
 
 Date: 2026-12-23, Asia/Calcutta.
 
-The user confirmed human review of the CODEX-02 implementation report and
+The user confirmed human review of the PHASE-02 implementation report and
 authentication documentation. This does not imply completed browser acceptance,
-hosted CI, or production approval. CODEX-03 remains out of scope.
+hosted CI, or production approval. PHASE-03 remains out of scope.
 
 ## Focused review results
 
@@ -37,7 +37,7 @@ No blocking authentication defect was identified in this source review:
 - Overrides are parent-scoped: `@prisma/config>effect: 3.22.1` and
   `prisma>mysql2: 3.25.0`. The lockfile resolves those versions. Rationale and the
   previous audit/compatibility evidence are in `docs/dependencies.md` and the
-  CODEX-02 report. No fresh audit or dependency installation was needed here.
+  PHASE-02 report. No fresh audit or dependency installation was needed here.
 
 The existing README's single Ctrl+C instruction is not sufficient evidence of
 shutdown. Use the process checks below, given the recorded Windows terminal issue.
@@ -189,11 +189,11 @@ untracked files; the AI usage log was already modified and receives a review ent
 The repository contains one commit, `b6b99c8`,
 `feat: establish KrikPulse foundation and competition requirements blueprint`.
 Author and committer dates are both **2026-12-21 21:50:08 +05:30**
-(2026-12-21 16:20:08 UTC). Uncommitted CODEX-02 work has no commit date.
+(2026-12-21 16:20:08 UTC). Uncommitted PHASE-02 work has no commit date.
 
 Measured free space: C **6.44 GiB**, D **56.55 GiB**, E **91.46 GiB**.
 No storage configuration changes were made.
 
 **No blocker to beginning the manual browser checks was identified.** Full tests
 and production builds were deliberately not repeated. Stop here and await the
-human's browser results; do not mark M1 fully accepted or begin CODEX-03.
+human's browser results; do not mark M1 fully accepted or begin PHASE-03.

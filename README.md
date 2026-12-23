@@ -9,14 +9,19 @@ A foundation with authentication for **Krikbuzz Live - India AI Open 2026**.
 
 ## Current scope
 
-Implemented: branded responsive landing page, health API, idle worker lifecycle,
+Implemented: branded responsive landing page, health API, persistent simulator,
 strict TypeScript workspace, environment validation, structured logs, local infrastructure,
-tests and CI configuration. CODEX-02 adds persistent signup/login, JWT bearer
+tests and CI configuration. PHASE-02 adds persistent signup/login, JWT bearer
 authentication, fan/admin middleware, Redis rate limiting and account pages.
-See [authentication setup](docs/authentication.md) and [verification status](docs/codex-02-report.md).
+See [authentication setup](docs/authentication.md) and [verification status](docs/phase-02-report.md).
 
-The always-live `demo` match, scoring, replay, predictions,
-leaderboards, chat and all AI features are **pending**. The page does not display
+PHASE-03 adds the pure scoring engine, durable `demo` cycles and ball history,
+match REST reads and admin-only advancement. See [the phase report](docs/phase-03-report.md).
+GIT-03 records M2 as locally verified for the backend scope, including human
+inspection of persistent scores, innings/cycle transitions and restart history.
+Hosted PHASE-03 CI and deployment acceptance remain unverified.
+WebSocket replay, predictions, leaderboards, chat and all AI features are **pending**.
+The existing landing page is preserved; a match UI is deferred. It does not display
 invented scores or imply that these features are available.
 
 ## Stack
@@ -33,12 +38,13 @@ See [dependency decisions](docs/dependencies.md) and the workspace lockfile.
 
 - `apps/web`: landing and signup/login pages on port 3000; in-memory sessions.
 - `apps/api`: Express app factory and separate HTTP server on port 4000.
-- `apps/worker`: executable idle worker; no queues or simulation.
+- `apps/worker`: sequential, database-coordinated demo simulator; no AI jobs.
 - `packages/config`: runtime server configuration validation.
-- `packages/contracts`: health, authentication and public-user schemas/types.
+- `packages/contracts`: health, authentication, cricket state and delivery schemas/types.
 - `packages/logger`: small structured JSON logger.
-- `packages/database`: Prisma 7 User model, client, PostgreSQL adapter and migrations.
-- `packages/cricket-engine`, `packages/ai`: reserved package boundaries with no behavior.
+- `packages/database`: Prisma 7 users, cricket persistence, atomic advancement and migrations.
+- `packages/cricket-engine`: pure scoring, strike, extras, completion and result logic.
+- `packages/ai`: reserved boundary with no runtime behavior.
 - `tests/contract`, `tests/integration`: executable foundation tests.
 - `docs`: contracts, rules, traceability, ADRs and AI usage log.
 - `.github/workflows/ci.yml`: Linux verification pipeline.
@@ -99,12 +105,17 @@ docker compose up -d --wait
 docker compose ps
 pnpm db:generate
 pnpm db:deploy
+pnpm demo:provision
 pnpm dev
 ```
 
 Check that PostgreSQL and Redis are healthy. The API connects to both before listening.
 
-Wait for Next.js to report `Ready`, the API to log `server.started` and the worker to log `worker.started` in `idle-foundation` mode. The worker intentionally generates no jobs.
+Wait for Next.js to report `Ready`, the API to log `server.started` and the worker to
+log `worker.started` followed by `ball.committed`. Provisioning is explicit and
+idempotent; it never resets existing progress. The worker fails with an actionable
+message if the demo is missing. Use `GET /api/matches` and
+`GET /api/matches/demo/balls?since=0` to inspect real simulated scores/history.
 
 - Frontend at http://localhost:3000
 - API base at http://localhost:4000; [GET /api/health](http://localhost:4000/api/health) remains public.
@@ -185,18 +196,20 @@ headers, query strings and environment objects. Do not add such values to logger
 
 ## Commands and verification
 
-| Command                       | Purpose                                               |
-| ----------------------------- | ----------------------------------------------------- |
-| pnpm dev                      | Build shared packages, then watch all three apps      |
-| pnpm build                    | Build packages in dependency order, then apps         |
-| pnpm lint                     | ESLint across workspace                               |
-| pnpm typecheck                | Check apps and packages; generate Next route types    |
-| pnpm test                     | Build shared packages and run Vitest/Supertest        |
-| pnpm format                   | Format source and documentation                       |
-| pnpm format:check             | Check formatting                                      |
-| pnpm db:validate              | Validate the User schema and datasource configuration |
-| docker compose config --quiet | Validate local Compose configuration                  |
-| docker compose ps             | Inspect infrastructure health                         |
+| Command                       | Purpose                                                                |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| pnpm dev                      | Build shared packages, then watch all three apps                       |
+| pnpm build                    | Build packages in dependency order, then apps                          |
+| pnpm lint                     | ESLint across workspace                                                |
+| pnpm typecheck                | Check apps and packages; generate Next route types                     |
+| pnpm test                     | Build shared packages and run Vitest/Supertest                         |
+| pnpm format                   | Format source and documentation                                        |
+| pnpm format:check             | Check formatting                                                       |
+| pnpm db:validate              | Validate the user/cricket schema and datasource configuration          |
+| pnpm demo:provision           | Create fictional demo participants without resetting progress          |
+| pnpm simulator:verify         | Run two workers and restart checks against validated TEST_DATABASE_URL |
+| docker compose config --quiet | Validate local Compose configuration                                   |
+| docker compose ps             | Inspect infrastructure health                                          |
 
 Shared package changes require rebuilding that package (or restarting `pnpm dev`);
 this foundation does not run extra persistent package compilation watchers.
@@ -224,9 +237,9 @@ explicitly with `pnpm admin:provision` using the [secure workflow](docs/authenti
 - [AI usage log - human review pending](docs/ai-usage-log.md)
 - [Verification report](docs/foundation-report.md)
 
-## CODEX-01B planning guide
+## PHASE-01B planning guide
 
-The official problem is **Krikbuzz Live: a live cricket match centre with AI.** KrikPulse remains the product name. [Official coverage and rubric](docs/requirements.md) describe planned acceptance. Foundation and authentication code are implemented; see the CODEX-02 report for remaining acceptance work.
+The official problem is **Krikbuzz Live: a live cricket match centre with AI.** KrikPulse remains the product name. [Official coverage and rubric](docs/requirements.md) describe planned acceptance. Foundation and authentication code are implemented; see the PHASE-02 report for remaining acceptance work.
 
 - [Data model](docs/data-model.md) and [AI architecture](docs/ai-architecture.md)
 - [Test strategy](docs/test-strategy.md) and [performance plan](docs/performance-plan.md)

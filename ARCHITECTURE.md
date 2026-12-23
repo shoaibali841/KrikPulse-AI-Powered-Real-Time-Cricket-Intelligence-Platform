@@ -4,19 +4,19 @@
 
 Three applications share strict ESM TypeScript packages in a pnpm/Turbo workspace.
 Next serves the branded landing page and signup/login forms with in-memory sessions.
-Express exposes process liveness and PostgreSQL-backed bearer authentication.
+Express exposes process liveness, PostgreSQL-backed bearer authentication and match REST APIs.
 A separate Node HTTP server owns startup/shutdown and reserves the future upgrade
-boundary. The worker remains idle with signal handlers. PostgreSQL and Redis are
+boundary. The worker advances persistent demo cricket with signal handlers. PostgreSQL and Redis are
 local Compose services; the API uses PostgreSQL for users and Redis for auth limits.
 
 ```mermaid
 flowchart LR
   Fan[Fan browser] --> Web[Next.js landing and auth pages]
-  Client[HTTP client] --> API[Express health and auth API]
+  Client[HTTP client] --> API[Express health, auth and match API]
   Web -->|Authentication REST| API
-  API -->|Users and roles| DB[(PostgreSQL)]
+  API -->|Users, roles, match reads and admin advancement| DB[(PostgreSQL)]
   API -->|Authentication limits| Redis[(Redis)]
-  Worker[Idle worker] -. future simulator .-> DB
+  Worker[Cricket simulator] -->|Locked atomic delivery| DB
   Worker -. future BullMQ jobs .-> Redis
   Worker -. future provider requests .-> AI[AI provider]
 ```
@@ -25,14 +25,23 @@ Solid arrows describe implemented request paths. Dotted arrows are proposals.
 
 ## Responsibilities and boundaries
 
+PHASE-03 adds a pure engine and a database service shared by API and worker.
+`advanceMatch` holds a PostgreSQL match-row lock through due-time checking,
+sequence allocation, delivery/state persistence and innings/cycle completion.
+It returns only committed events. Reads use consistent snapshots. The worker
+awaits each tick, retries with capped backoff, and resumes the durable head after
+restart. See [ADR-006](docs/decisions/ADR-006.md) for transaction and schema details.
+The explicit demo seed contains fictional identities only. No runtime seed,
+WebSocket fan-out, outbox, predictions or AI work is included in this phase.
+
 | Unit           | Responsibility                                                                          |
 | -------------- | --------------------------------------------------------------------------------------- |
 | web            | Presentation, accessible interaction, future connection/replay state; no server secrets |
 | api            | HTTP lifecycle, authentication/authorization and validation; future match fan-out       |
-| worker         | Future simulator scheduling, asynchronous commentary and innings-summary jobs           |
-| cricket-engine | Future pure deterministic scoring/rules; no I/O or AI                                   |
-| contracts      | Shared health, signup/login and public-user schemas                                     |
-| database       | Prisma User schema, migrations, client lifecycle and PostgreSQL persistence             |
+| worker         | Persistent simulator scheduling; future commentary and innings-summary jobs             |
+| cricket-engine | Pure deterministic scoring/rules; no I/O or AI                                          |
+| contracts      | Shared health, authentication, cricket state and delivery schemas                       |
+| database       | User/cricket schema, migrations, client lifecycle and locked PostgreSQL advancement     |
 | ai             | Future server-only provider abstraction with grounded inputs, timeouts and budgets      |
 | config         | Validated consumed runtime settings; no global import-time server initialization        |
 | logger         | Structured metadata logging; callers must exclude user payloads and secrets             |
@@ -45,7 +54,8 @@ is implemented. Empty directory trees and mock working features are intentionall
 
 The User model is migrated for M1. [Authentication architecture](docs/authentication.md)
 documents fields, constraints, password/token policy, rate limits and provisioning.
-All other domain models remain proposals.
+Team, Player, Match, MatchCycle, Innings, Over and Ball are implemented for M2/SIM.
+Prediction, chat, AI and publication-outbox models remain proposals.
 
 See the [proposed ER diagram and constraints](docs/data-model.md). A stable match owns multiple cycles. Each cycle has innings and overs. A delivery belongs to an over and is uniquely identified by match and seq. Preserve seq across cycles. Refer to [scoring and simulator rules](docs/cricket-rules.md).
 
@@ -104,9 +114,9 @@ requested protocol with less abstraction but requires custom replay/backpressure
 PostgreSQL transactions simplify durable ordering; Redis reduces multi-instance
 fan-out coupling but is not a replay log. Async AI improves delivery latency but
 requires eventual UI updates and retry-safe jobs. The database package migrates only
-the User model in this phase; future domain migrations follow their feature phases.
+users and the PHASE-03 cricket models; future domain migrations follow their feature phases.
 
-See ADR-001 through ADR-005. All future strategies remain proposals; no throughput,
+See ADR-001 through ADR-006. All future strategies remain proposals; no throughput,
 security certification or production-readiness claim is made.
 
 ## Proposed deployment and reconnect

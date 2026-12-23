@@ -122,3 +122,25 @@ export function parseTestDatabaseEnv(input: Record<string, string | undefined>) 
 }
 export type DatabaseEnv = ReturnType<typeof parseDatabaseEnv>;
 export type AuthEnv = ReturnType<typeof parseAuthEnv>;
+
+const simulator = z
+  .object({
+    SIM_INTERVAL_MS: z.coerce.number().int().min(1000).max(2500).default(2000),
+    SIM_POLL_MS: z.coerce.number().int().min(25).max(250).default(100),
+    SIM_RETRY_BASE_MS: timeout.default(250),
+    SIM_RETRY_MAX_MS: timeout.default(2000),
+    SIM_MAX_FAILURES: z.coerce.number().int().min(1).max(100).default(8),
+    SIM_TRANSACTION_TIMEOUT_MS: timeout.default(5000),
+    WORKER_SHUTDOWN_TIMEOUT_MS: timeout.default(10000),
+  })
+  .refine(
+    (env) =>
+      env.SIM_RETRY_BASE_MS <= env.SIM_RETRY_MAX_MS &&
+      env.SIM_TRANSACTION_TIMEOUT_MS < env.WORKER_SHUTDOWN_TIMEOUT_MS,
+  );
+export function parseSimulatorEnv(input: Record<string, string | undefined>) {
+  const result = simulator.safeParse(input);
+  if (!result.success) throw new Error('Invalid simulator configuration');
+  return result.data;
+}
+export type SimulatorEnv = ReturnType<typeof parseSimulatorEnv>;

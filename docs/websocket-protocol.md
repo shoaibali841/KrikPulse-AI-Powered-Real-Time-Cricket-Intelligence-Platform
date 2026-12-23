@@ -1,5 +1,11 @@
 # Native WebSocket protocol (planned M3 and G1)
 
+PHASE-03 provides the durable `ballEventSchema`, JSON-safe contiguous per-match
+sequences, and full REST suffix reads. `advanceMatch` resolves only after commit.
+No WebSocket endpoint, fan-out, Redis Pub/Sub, or outbox is implemented. The
+following handshake/publication design remains future work; ball identity and
+cycle/innings/over fields are already persisted for that integration.
+
 Official URL `/ws?matchId=<id>&since=<seq>`. Each delivery is JSON with `"type":"ball"` and increasing integer `seq`. Deliver every missed ball in order before live ones. Every fan of the match must receive each live ball within one second. No extra required query fields, headers or application handshake.
 
 ## Proposed connection and ordering
