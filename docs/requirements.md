@@ -27,7 +27,7 @@ B1-B3, SIM, H and SUB are internal identifiers. M1-M7, SIM, H and submission con
 | ID  | Phase and owner            | Contract and data dependencies                        | Acceptance evidence                                                                      | Risk or decision needed                                   | Current status                       |
 | --- | -------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------ |
 | H   | 01 API/contracts           | H, process only                                       | Exact 200 JSON                                                                           | Liveness alone cannot prove readiness                     | Implemented locally                  |
-| M1  | 02 API/database            | S L X, users and bearer identity                      | Signup/login work, fan cannot simulate, admin can in 03                                  | Token policy, admin provisioning                          | Planned                              |
+| M1  | 02 API/database            | S L X, users and bearer identity                      | Automated auth/RBAC checks and human browser auth flows; X integration deferred to 03    | Keyboard verification and deployment concerns remain      | Implemented and locally verified     |
 | SIM | 03 worker/database         | M D X, teams, players, cycles, M1                     | Demo never needs manual start, gaps at most 3s, restart without duplicates               | Hosting sleep, cycle transition                           | Idle worker only                     |
 | M2  | 03 engine/worker/API       | M D W, SIM ordered balls                              | Recompute each snapshot including extras and illegal balls                               | Format and edge cases                                     | Reserved engine only                 |
 | M3  | 04 API/web                 | W D, M2 cursor and durable rows                       | All 50 deployed clients meet deadline and recover exact ordered suffix                   | Buffer overflow, clock error                              | HTTP boundary only                   |
@@ -41,6 +41,22 @@ B1-B3, SIM, H and SUB are internal identifiers. M1-M7, SIM, H and submission con
 | B2  | 08 web                     | M D W, M7 last snapshot                               | Offline reload shows dated score and reconnect catches up                                | Stale cache                                               | Planned                              |
 | B3  | 08 web                     | Q, M6 speech transcript                               | Spoken request follows same grounding and refusal rules                                  | Consent, recognition errors                               | Planned                              |
 | SUB | 01B through 09 participant | H W and all deployed routes, Git and hosting evidence | [All submission conditions](submission-checklist.md) verified by human                   | Locked links, eligible dates, uptime                      | Open, no local commits at inspection |
+
+### GIT-02 authentication evidence
+
+The user confirmed registration, login/logout, incorrect-password and duplicate-email
+rejection, invalid-email and minimum-password validation, Password Show/Hide,
+client-navigation session persistence, refresh clearing the session, mobile
+responsiveness and no unexpected console errors. Frontend/backend startup and
+Windows shutdown were confirmed, including closed ports 3100/4100 and no remaining
+app processes identified by the supplied inspection. These are human-reported
+results, alongside the earlier automated authentication/RBAC evidence.
+
+M1 is implemented and locally verified, not declared production-ready. Keyboard
+accessibility, hosted GitHub Actions CI, Linux shutdown verification, trusted proxy
+configuration, Redis automatic recovery, session persistence improvements and bcrypt
+capacity testing remain outstanding. M7 and other feature requirements are not
+marked complete. See [the updated phase report](codex-02-report.md).
 
 ## Official evaluation
 

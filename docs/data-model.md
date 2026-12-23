@@ -1,6 +1,7 @@
 # Proposed PostgreSQL model
 
-Planning only. No migration or Prisma models. PK and unique keys imply indexes. FK references target the named PK unless noted. Use stable IDs, UTC timestamps and restricted deletes for historical references. Index foreign keys used in joins. Scope roster and side references to competing teams. Validate cross-row invariants in the same transaction. Store facts once and rebuild projections from them.
+The User model is implemented in CODEX-02; see [actual auth schema](authentication.md).
+All other rows below remain planning only. PK and unique keys imply indexes. FK references target the named PK unless noted. Use stable IDs, UTC timestamps and restricted deletes for historical references. Index foreign keys used in joins. Scope roster and side references to competing teams. Validate cross-row invariants in the same transaction. Store facts once and rebuild projections from them.
 
 | Entity and purpose               | PK and foreign keys                                                                           | Unique and lookup indexes                                                | Owner, atomic write and lifecycle                                                                                                                   |
 | -------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |

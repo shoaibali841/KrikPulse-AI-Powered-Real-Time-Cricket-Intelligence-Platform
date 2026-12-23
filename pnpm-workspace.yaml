@@ -2,6 +2,11 @@ packages:
   - apps/*
   - packages/*
 
+# Scoped fixes for Prisma's transitive GHSA-7589-6fvf-x4pw and GHSA-f763-mv98-7rv9.
+overrides:
+  '@prisma/config>effect': 3.22.1
+  'prisma>mysql2': 3.25.0
+
 onlyBuiltDependencies:
   - '@prisma/engines'
   - esbuild

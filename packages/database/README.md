@@ -1,3 +1,11 @@
 # Database boundary
 
-Prisma 7 configuration targets PostgreSQL. The schema deliberately has no models or generator. Run `pnpm db:validate` from the root. DATABASE_URL is read from the root environment when supplied; validation does not connect. Add reviewed models, migrations, Prisma Client and the PostgreSQL driver adapter together in the persistence phase. Do not run migrations against an unspecified database.
+Prisma 7 targets PostgreSQL through its official driver adapter. The User model and
+initial authentication migration are implemented. Each process owner creates one
+client, connects before serving and disconnects on shutdown. Never create a client
+per request. Generated TypeScript under src/generated is ignored and compiled into dist.
+
+From the root: `pnpm db:generate`, `pnpm db:validate`, `pnpm db:deploy`, `pnpm db:status`.
+New development migrations use `pnpm db:migrate --name description`. See
+[authentication](../../docs/authentication.md) for schema, isolation and production
+considerations. Never reset or migrate an unspecified database.

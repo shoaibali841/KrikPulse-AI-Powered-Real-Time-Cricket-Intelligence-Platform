@@ -1,5 +1,108 @@
 @import 'tailwindcss';
 
+.auth-header,
+.auth-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.auth-header {
+  padding: 2rem 0;
+}
+.auth-nav {
+  font-size: 0.9rem;
+}
+.auth-panel {
+  max-width: 480px;
+  margin: 4rem auto;
+}
+.auth-panel h1 {
+  font-size: clamp(2.8rem, 8vw, 4rem);
+  letter-spacing: -0.05em;
+}
+.auth-panel p {
+  line-height: 1.6;
+}
+.auth-panel form {
+  margin-top: 2rem;
+}
+.auth-panel fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.auth-panel label {
+  display: block;
+  margin-top: 1rem;
+}
+.auth-panel input {
+  display: block;
+  width: 100%;
+  padding: 0.85rem;
+  margin-top: 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: 5px;
+  color: var(--ink);
+  font: inherit;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--accent);
+  padding: 0.55rem 0.8rem;
+}
+button:disabled,
+fieldset:disabled button {
+  cursor: wait;
+  opacity: 0.65;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.password-field {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.password-field input {
+  min-width: 0;
+}
+.password-field button {
+  margin-top: 0.4rem;
+}
+.auth-submit {
+  width: 100%;
+  background: var(--accent);
+  color: var(--background);
+  padding: 1rem;
+  font-weight: bold;
+}
+.form-help {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.form-error {
+  color: #ffb8aa;
+}
+.auth-panel a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.session-notice {
+  text-align: center;
+  color: var(--accent);
+  padding: 0 1rem;
+}
+
 :root {
   color-scheme: dark;
   --background: #101a17;

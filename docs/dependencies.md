@@ -10,8 +10,8 @@ registry deprecation prompted replacement with the supported 10 major.
 
 Next 16.5.3 accepts React 19 and Node >=20.9. Prisma 7.10.1 supports Node ^22.12;
 its datasource URL belongs in prisma.config.ts, not schema.prisma. Prisma 7 remains
-supported according to the release policy. No generated client exists while
-the schema has no business models. Vitest 5.1.2 supports Node ^22.12.
+supported according to the release policy. The generated client now supports the
+User model. Vitest 5.1.2 supports Node ^22.12.
 
 References:
 
@@ -21,7 +21,20 @@ References:
 
 Manifest ranges are resolved by the lockfile; pnpm-lock.yaml pins the
 complete graph. See foundation-report.md for installed versions and actual checks.
-Native ws, BullMQ, Redis client, AI SDK, auth libraries and Prisma Client/adapter
-are deferred until their features are implemented. PostgreSQL 17.7 Alpine and
+Native ws, BullMQ and AI SDKs remain deferred. PostgreSQL 17.7 Alpine and
 Redis 7.4.7 Alpine use explicit tags, local bindings and persistent volumes;
 deployment hardening and image maintenance remain ongoing responsibilities.
+
+CODEX-02 adds @prisma/client and @prisma/adapter-pg 7.10.1, matching the installed
+CLI; bcryptjs 3.0.3 for portable asynchronous password hashing; jose 6.3.1 for
+explicit JWT signing/verification; and redis 6.4.0 for shared atomic rate limiting.
+Root development dependencies reuse bcryptjs/jose/Express for integration tests.
+No unrelated top-level dependency was upgraded.
+
+The initial phase audit reproduced [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
+and found [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9)
+under Prisma. Scoped overrides pin @prisma/config's Effect to 3.22.1 and Prisma's
+mysql2 to 3.25.0. Both production and full audits then reported no known
+vulnerabilities. This updates, rather than erases, the historical foundation report.
+Prisma validation, generation, migrations and tests were rerun with these overrides.
+Review/remove them when an approved Prisma update includes patched dependencies.

@@ -55,3 +55,70 @@ export function loadRootEnv() {
   if (process.env.NODE_ENV !== 'production' && existsSync(path)) loadEnvFile(path);
 }
 export type ApiEnv = ReturnType<typeof parseApiEnv>;
+
+const databaseUrl = z
+  .url()
+  .refine((value) => ['postgres:', 'postgresql:'].includes(new URL(value).protocol));
+const database = common
+  .extend({
+    DATABASE_URL: databaseUrl,
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    DATABASE_TIMEOUT_MS: timeout.default(10000),
+  })
+  .refine(
+    (env) =>
+      env.NODE_ENV !== 'production' ||
+      new URL(env.DATABASE_URL).searchParams.get('sslmode') === 'verify-full',
+    { path: ['DATABASE_URL'] },
+  );
+const auth = common
+  .extend({
+    REDIS_URL: z.url().refine((value) => ['redis:', 'rediss:'].includes(new URL(value).protocol)),
+    REDIS_TIMEOUT_MS: timeout.default(5000),
+    JWT_SECRET: z.string().regex(/^[a-fA-F0-9]{64,}$/),
+    JWT_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
+    JWT_ISSUER: z.string().min(1).default('krikpulse-api'),
+    JWT_AUDIENCE: z.string().min(1).default('krikpulse-clients'),
+    PASSWORD_HASH_COST: z.coerce.number().int().min(10).max(14).default(12),
+    AUTH_RATE_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86400).default(900),
+    AUTH_RATE_MAX: z.coerce.number().int().min(1).max(10000).default(20),
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || new URL(env.REDIS_URL).protocol === 'rediss:', {
+    path: ['REDIS_URL'],
+  });
+
+export function parseDatabaseEnv(input: Record<string, string | undefined>) {
+  const result = database.safeParse(input);
+  if (!result.success)
+    throw new Error(
+      'Invalid database environment: ' +
+        result.error.issues.map((issue) => issue.path.join('.')).join(', '),
+    );
+  return result.data;
+}
+export function parseAuthEnv(input: Record<string, string | undefined>) {
+  const result = auth.safeParse(input);
+  if (!result.success)
+    throw new Error(
+      'Invalid authentication environment: ' +
+        result.error.issues.map((issue) => issue.path.join('.')).join(', '),
+    );
+  return result.data;
+}
+export function parseTestDatabaseEnv(input: Record<string, string | undefined>) {
+  const target = databaseUrl.safeParse(input.TEST_DATABASE_URL);
+  if (input.NODE_ENV !== 'test' || !target.success)
+    throw new Error('An explicit isolated test database is required');
+  const url = new URL(target.data);
+  const normal = input.DATABASE_URL ? new URL(input.DATABASE_URL) : undefined;
+  if (
+    !/^krikpulse_test_[a-z0-9_]+$/.test(url.pathname.slice(1)) ||
+    url.search ||
+    (normal && normal.pathname === url.pathname)
+  ) {
+    throw new Error('Unsafe test database target');
+  }
+  return parseDatabaseEnv({ ...input, DATABASE_URL: target.data });
+}
+export type DatabaseEnv = ReturnType<typeof parseDatabaseEnv>;
+export type AuthEnv = ReturnType<typeof parseAuthEnv>;

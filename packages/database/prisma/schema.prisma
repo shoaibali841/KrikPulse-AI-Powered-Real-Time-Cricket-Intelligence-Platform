@@ -1,4 +1,24 @@
-// Business models and client generation are intentionally deferred to Phase 2.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  fan
+  admin
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(254)
+  passwordHash String   @db.VarChar(60)
+  role         Role     @default(fan)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 }

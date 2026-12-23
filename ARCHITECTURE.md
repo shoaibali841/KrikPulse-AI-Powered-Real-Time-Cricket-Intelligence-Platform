@@ -3,18 +3,19 @@
 ## Implemented foundation
 
 Three applications share strict ESM TypeScript packages in a pnpm/Turbo workspace.
-Next serves a static branded landing page. Express exposes process liveness only.
+Next serves the branded landing page and signup/login forms with in-memory sessions.
+Express exposes process liveness and PostgreSQL-backed bearer authentication.
 A separate Node HTTP server owns startup/shutdown and reserves the future upgrade
 boundary. The worker remains idle with signal handlers. PostgreSQL and Redis are
-local Compose services; the apps do not connect to them yet.
+local Compose services; the API uses PostgreSQL for users and Redis for auth limits.
 
 ```mermaid
 flowchart LR
-  Fan[Fan browser] --> Web[Next.js landing page]
-  Client[HTTP client] --> API[Express health API]
-  Web -. future REST and native WebSocket .-> API
-  API -. future durable transactions .-> DB[(PostgreSQL)]
-  API -. future pub/sub .-> Redis[(Redis)]
+  Fan[Fan browser] --> Web[Next.js landing and auth pages]
+  Client[HTTP client] --> API[Express health and auth API]
+  Web -->|Authentication REST| API
+  API -->|Users and roles| DB[(PostgreSQL)]
+  API -->|Authentication limits| Redis[(Redis)]
   Worker[Idle worker] -. future simulator .-> DB
   Worker -. future BullMQ jobs .-> Redis
   Worker -. future provider requests .-> AI[AI provider]
@@ -27,11 +28,11 @@ Solid arrows describe implemented request paths. Dotted arrows are proposals.
 | Unit           | Responsibility                                                                          |
 | -------------- | --------------------------------------------------------------------------------------- |
 | web            | Presentation, accessible interaction, future connection/replay state; no server secrets |
-| api            | HTTP lifecycle, future auth/authorization, transactions, fan-out and input validation   |
+| api            | HTTP lifecycle, authentication/authorization and validation; future match fan-out       |
 | worker         | Future simulator scheduling, asynchronous commentary and innings-summary jobs           |
 | cricket-engine | Future pure deterministic scoring/rules; no I/O or AI                                   |
-| contracts      | Shared validated wire schemas; only health exists today                                 |
-| database       | Prisma schema/configuration, future client lifecycle and persistence                    |
+| contracts      | Shared health, signup/login and public-user schemas                                     |
+| database       | Prisma User schema, migrations, client lifecycle and PostgreSQL persistence             |
 | ai             | Future server-only provider abstraction with grounded inputs, timeouts and budgets      |
 | config         | Validated consumed runtime settings; no global import-time server initialization        |
 | logger         | Structured metadata logging; callers must exclude user payloads and secrets             |
@@ -40,7 +41,11 @@ Create `modules`, `middleware`, `websocket`, `features`, `hooks`, `stores`,
 worker `simulator/commentary/summary/jobs`, and e2e/load fixtures only as behavior
 is implemented. Empty directory trees and mock working features are intentionally absent.
 
-## Proposed data model - not migrated
+## Data model
+
+The User model is migrated for M1. [Authentication architecture](docs/authentication.md)
+documents fields, constraints, password/token policy, rate limits and provisioning.
+All other domain models remain proposals.
 
 See the [proposed ER diagram and constraints](docs/data-model.md). A stable match owns multiple cycles. Each cycle has innings and overs. A delivery belongs to an over and is uniquely identified by match and seq. Preserve seq across cycles. Refer to [scoring and simulator rules](docs/cricket-rules.md).
 
@@ -84,8 +89,8 @@ not authentication. Shutdown stops acceptance, drains HTTP connections and enfor
 a deadline. Worker timers are cleared on signals. Windows console lifecycle and
 POSIX deployment signal delivery differ; test each deployment environment.
 
-Before public deployment: implement password hashing/auth/authorization, abuse
-limits, WebSocket authentication, CSRF analysis for the chosen token transport,
+Before public deployment: review authentication and proxy-aware abuse controls,
+implement WebSocket authentication, assess the bearer-token threat model,
 TLS termination, secret management, readiness checks, dependency maintenance,
 backups, resource limits and observability. Current Redis has no password because
 it is local-only and must not be exposed to untrusted hosts or networks.
@@ -98,10 +103,10 @@ package exports keep server runtime resolution explicit. Native ws provides the
 requested protocol with less abstraction but requires custom replay/backpressure.
 PostgreSQL transactions simplify durable ordering; Redis reduces multi-instance
 fan-out coupling but is not a replay log. Async AI improves delivery latency but
-requires eventual UI updates and retry-safe jobs. The model-free database package
-avoids premature migrations; client generation is deferred until models exist.
+requires eventual UI updates and retry-safe jobs. The database package migrates only
+the User model in this phase; future domain migrations follow their feature phases.
 
-See ADR-001 through ADR-004. All future strategies remain proposals; no throughput,
+See ADR-001 through ADR-005. All future strategies remain proposals; no throughput,
 security certification or production-readiness claim is made.
 
 ## Proposed deployment and reconnect

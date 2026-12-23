@@ -1,10 +1,21 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["tsconfig.base.json", ".env", ".env.*"],
-  "globalEnv": ["NODE_ENV", "NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_WS_URL"],
+  "globalEnv": [
+    "NODE_ENV",
+    "NEXT_PUBLIC_API_URL",
+    "NEXT_PUBLIC_WS_URL",
+    "NEXT_PUBLIC_AUTH_TIMEOUT_MS"
+  ],
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
-    "typecheck": { "dependsOn": ["^build"], "outputs": [] },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
@@ -15,7 +26,19 @@
         "PORT",
         "API_REQUEST_TIMEOUT_MS",
         "API_HEADERS_TIMEOUT_MS",
-        "API_SHUTDOWN_TIMEOUT_MS"
+        "API_SHUTDOWN_TIMEOUT_MS",
+        "DATABASE_URL",
+        "DATABASE_POOL_MAX",
+        "DATABASE_TIMEOUT_MS",
+        "REDIS_URL",
+        "REDIS_TIMEOUT_MS",
+        "JWT_SECRET",
+        "JWT_TTL_SECONDS",
+        "JWT_ISSUER",
+        "JWT_AUDIENCE",
+        "PASSWORD_HASH_COST",
+        "AUTH_RATE_WINDOW_SECONDS",
+        "AUTH_RATE_MAX"
       ]
     }
   }

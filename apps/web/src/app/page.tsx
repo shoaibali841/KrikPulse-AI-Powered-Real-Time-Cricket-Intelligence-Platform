@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AuthNavigation } from '../components/auth-provider';
 
 const roadmap = [
   {
@@ -28,7 +29,7 @@ export default function Home() {
           </span>
           KrikPulse<span className="brand-dot">.</span>
         </Link>
-        <span className="edition">INDIA AI OPEN / 2026</span>
+        <AuthNavigation />
       </header>
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
@@ -43,7 +44,7 @@ export default function Home() {
               <br />
               <span>In Sync.</span>
             </h1>
-            <p className="subtitle">AI-Powered Real-Time Cricket Match Centre</p>
+            <p className="subtitle">AI-Powered Real-Time Cricket Intelligence Platform</p>
             <p className="intro">
               Closer to the action. Connected to the crowd. We’re building a new home for the way
               you follow cricket.

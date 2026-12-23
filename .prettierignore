@@ -6,6 +6,7 @@ dist
 coverage
 next-env.d.ts
 .verification
+packages/database/src/generated
 
 # Next CLI manages both instruction blocks.
 apps/web/AGENTS.md

@@ -1,4 +1,4 @@
-name: Foundation CI
+name: KrikPulse CI
 on:
   push:
   pull_request:
@@ -10,6 +10,27 @@ jobs:
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      NODE_ENV: test
+      DATABASE_URL: postgresql://krikpulse:test-only-ci-password@localhost:5432/krikpulse_ci_unused
+      TEST_DATABASE_URL: postgresql://krikpulse:test-only-ci-password@localhost:5432/krikpulse_test_ci
+      REDIS_URL: redis://localhost:6379
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env:
+          POSTGRES_USER: krikpulse
+          POSTGRES_PASSWORD: test-only-ci-password
+          POSTGRES_DB: krikpulse_test_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U krikpulse -d krikpulse_test_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+      redis:
+        image: redis:7.4.7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,10 +41,15 @@ jobs:
           node-version: 22.18.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm test:prepare
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm db:validate
       - run: pnpm build
+        env:
+          NODE_ENV: production
+          DATABASE_URL: ''
       - run: docker compose --env-file .env.example config --quiet

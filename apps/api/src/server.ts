@@ -1,14 +1,28 @@
 import { createServer } from 'node:http';
-import { loadRootEnv, parseApiEnv } from '@krikpulse/config';
+import { loadRootEnv, parseApiEnv, parseAuthEnv, parseDatabaseEnv } from '@krikpulse/config';
+import { createDatabase } from '@krikpulse/database';
 import { createLogger } from '@krikpulse/logger';
 import { createApp } from './app.js';
+import { createAuthRouter } from './auth.js';
+import { createAuthLimiter } from './rate-limit.js';
 
 const logger = createLogger('api');
+let cleanup = async () => {};
 try {
   loadRootEnv();
   const config = parseApiEnv(process.env);
+  const authConfig = parseAuthEnv(process.env);
+  const db = createDatabase(parseDatabaseEnv(process.env));
+  const limiter = createAuthLimiter(authConfig, () => logger.error('redis.unavailable'));
+  cleanup = async () => {
+    if (limiter.redis.isOpen) limiter.redis.destroy();
+    await db.$disconnect();
+  };
+  await db.$connect();
+  await limiter.redis.connect();
+  const authRouter = await createAuthRouter(db, authConfig, limiter.middleware);
   // Explicit HTTP server is the future ws upgrade boundary; no WS protocol yet.
-  const server = createServer(createApp(config, logger));
+  const server = createServer(createApp(config, logger, authRouter));
   server.requestTimeout = config.API_REQUEST_TIMEOUT_MS;
   server.headersTimeout = config.API_HEADERS_TIMEOUT_MS;
   let stopping = false;
@@ -23,9 +37,16 @@ try {
     }, config.API_SHUTDOWN_TIMEOUT_MS);
     deadline.unref();
     server.close((error) => {
-      clearTimeout(deadline);
-      logger.info('shutdown.completed', { success: !error });
-      process.exitCode = error ? 1 : 0;
+      void cleanup()
+        .then(() => {
+          clearTimeout(deadline);
+          logger.info('shutdown.completed', { success: !error });
+          process.exitCode = error ? 1 : 0;
+        })
+        .catch(() => {
+          logger.error('shutdown.failed');
+          process.exitCode = 1;
+        });
     });
   };
   process.once('SIGINT', () => shutdown('SIGINT'));
@@ -33,9 +54,11 @@ try {
   server.on('error', (error: NodeJS.ErrnoException) => {
     logger.error('server.failed', { code: error.code ?? 'UNKNOWN' });
     process.exitCode = 1;
+    void cleanup();
   });
   server.listen(config.API_PORT, () => logger.info('server.started', { port: config.API_PORT }));
 } catch {
+  await cleanup();
   logger.error('startup.failed', { reason: 'Invalid or unreadable configuration' });
   process.exitCode = 1;
 }

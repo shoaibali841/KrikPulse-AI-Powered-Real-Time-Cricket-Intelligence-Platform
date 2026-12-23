@@ -7,7 +7,8 @@
     "dev": "node --watch --import tsx src/server.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "admin:provision": "node --import tsx src/provision-admin.ts"
   },
   "dependencies": {
     "@krikpulse/config": "workspace:*",
@@ -15,7 +16,11 @@
     "@krikpulse/contracts": "workspace:*",
     "express": "5.3.0",
     "cors": "2.8.6",
-    "helmet": "9.0.0"
+    "helmet": "9.0.0",
+    "@krikpulse/database": "workspace:*",
+    "bcryptjs": "3.0.3",
+    "jose": "6.3.1",
+    "redis": "6.4.0"
   },
   "devDependencies": {
     "tsx": "4.23.16",

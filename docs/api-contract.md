@@ -1,6 +1,11 @@
 # Krikbuzz Live contract register
 
-Only H is implemented. Keys are internal references. The official columns preserve the supplied contract. A dash means unspecified. Bearer token authentication is required. Use `Authorization: Bearer <token>` on protected HTTP calls. Only the admin restriction on X is explicitly prescribed per route. Keep the evaluator's paths, query names, casing and JSON fields unchanged.
+H, S and L are implemented. `GET /api/auth/me` adds a protected current-user lookup
+returning `{id,email,name,role}`. See [authentication](authentication.md) for validation,
+status codes, JWT policy and limits. Keys are internal references. The official
+columns preserve the supplied contract. A dash means unspecified. Use
+`Authorization: Bearer <token>` on protected HTTP calls. Only the admin restriction
+on X is explicitly prescribed per route. Keep evaluator paths and JSON fields unchanged.
 
 | Key | Exact method and path                    | Official input                          | Official output or rule                                    |
 | --- | ---------------------------------------- | --------------------------------------- | ---------------------------------------------------------- |
@@ -18,7 +23,14 @@ Only H is implemented. Keys are internal references. The official columns preser
 
 ## Proposed behavior and contract tests
 
-H remains unchanged. Other responses below are proposals. Use JSON, validate server-side, reject unknown write fields, require an existing match for id, and validate a single nonnegative safe integer cursor. Return 400 for invalid input, 401 for missing/invalid bearer on protected routes, 403 for wrong role, 404 for unknown resources, 503 for unavailable dependencies. Authenticated identity comes from the server. Proposed optional Idempotency-Key binds actor, operation and payload to a stored result. Reject changed payload on reuse with 409. No extra required evaluator fields.
+H remains unchanged. S and L describe implemented behavior; other feature responses
+remain proposals. Use JSON, validate server-side, reject unknown write fields,
+require an existing match for id, and validate a single nonnegative safe integer cursor.
+Return 400 for invalid input, 401 for missing/invalid bearer, 403 for wrong role,
+404 for unknown resources, 503 for unavailable dependencies. Authenticated identity
+comes from the server. Proposed optional Idempotency-Key binds actor, operation and
+payload to a stored result. Reject changed payload on reuse with 409. No extra
+required evaluator fields.
 
 | Key | Access and validation                                                                    | Response design                                               | Retry and acceptance cases                                                                                                       |
 | --- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

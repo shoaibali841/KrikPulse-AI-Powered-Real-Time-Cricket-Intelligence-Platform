@@ -16,6 +16,7 @@ function endpoint(protocol: 'https:' | 'wss:', local: string, production: boolea
 }
 export function publicSchema(production: boolean) {
   return z.object({
+    NEXT_PUBLIC_AUTH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(15000),
     NEXT_PUBLIC_API_URL: endpoint('https:', 'http://localhost:4000', production),
     NEXT_PUBLIC_WS_URL: endpoint('wss:', 'ws://localhost:4000/ws', production),
   });
@@ -23,6 +24,7 @@ export function publicSchema(production: boolean) {
 export const publicEnvSchema = publicSchema(process.env.NODE_ENV === 'production');
 // Explicit allowlist; never import the server configuration into client code.
 export const publicEnv = publicEnvSchema.parse({
+  NEXT_PUBLIC_AUTH_TIMEOUT_MS: process.env.NEXT_PUBLIC_AUTH_TIMEOUT_MS,
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
   NEXT_PUBLIC_WS_URL: process.env.NEXT_PUBLIC_WS_URL,
 });

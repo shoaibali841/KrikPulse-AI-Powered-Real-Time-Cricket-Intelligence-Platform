@@ -1,18 +1,21 @@
 # KrikPulse
 
-**AI-Powered Real-Time Cricket Match Centre**  
+**AI-Powered Real-Time Cricket Intelligence Platform**
+
 **Every Ball. Every Fan. In Sync.**
 
-A Phase 1 foundation for **Krikbuzz Live - India AI Open 2026**.
-Repository: https://github.com/shoaibali841/KrikPulse-AI-Powered-Real-Time-Cricket-Match-Centre
+A foundation with authentication for **Krikbuzz Live - India AI Open 2026**.
+[GitHub repository](https://github.com/shoaibali841/KrikPulse-AI-Powered-Real-Time-Cricket-Intelligence-Platform)
 
 ## Current scope
 
 Implemented: branded responsive landing page, health API, idle worker lifecycle,
 strict TypeScript workspace, environment validation, structured logs, local infrastructure,
-tests and CI configuration. Only `GET /api/health` is implemented.
+tests and CI configuration. CODEX-02 adds persistent signup/login, JWT bearer
+authentication, fan/admin middleware, Redis rate limiting and account pages.
+See [authentication setup](docs/authentication.md) and [verification status](docs/codex-02-report.md).
 
-Authentication, the always-live `demo` match, scoring, replay, predictions,
+The always-live `demo` match, scoring, replay, predictions,
 leaderboards, chat and all AI features are **pending**. The page does not display
 invented scores or imply that these features are available.
 
@@ -22,19 +25,19 @@ pnpm Workspaces, Turborepo, TypeScript, Next.js App Router, React, Tailwind,
 Express, Zod, Prisma configuration, PostgreSQL, Redis, Vitest, Supertest,
 ESLint, Prettier, Docker Compose and GitHub Actions.
 
-Native `ws`, BullMQ, Prisma Client/driver adapter, Redis client and AI SDKs are
+Native `ws`, BullMQ and AI SDKs are
 planned; they are deliberately not installed until their features need them.
 See [dependency decisions](docs/dependencies.md) and the workspace lockfile.
 
 ## Structure
 
-- `apps/web`: landing page on port 3000; public environment allowlist.
+- `apps/web`: landing and signup/login pages on port 3000; in-memory sessions.
 - `apps/api`: Express app factory and separate HTTP server on port 4000.
 - `apps/worker`: executable idle worker; no queues or simulation.
 - `packages/config`: runtime server configuration validation.
-- `packages/contracts`: health response schema and inferred type.
+- `packages/contracts`: health, authentication and public-user schemas/types.
 - `packages/logger`: small structured JSON logger.
-- `packages/database`: Prisma 7 configuration and model-free PostgreSQL datasource.
+- `packages/database`: Prisma 7 User model, client, PostgreSQL adapter and migrations.
 - `packages/cricket-engine`, `packages/ai`: reserved package boundaries with no behavior.
 - `tests/contract`, `tests/integration`: executable foundation tests.
 - `docs`: contracts, rules, traceability, ADRs and AI usage log.
@@ -44,45 +47,87 @@ Future feature directories will be created when code needs them. See [architectu
 
 ## Prerequisites
 
+- Git for cloning the repository.
 - Node.js **>=22.18.0 <23** (CI uses 22.18.0).
 - pnpm **10.34.10**.
-- Docker Engine and Docker Compose v2 or newer for local infrastructure.
+- A running Docker Engine and Docker Compose with support for `up --wait` for local infrastructure.
 - Available localhost ports 3000, 4000, 5433 and 6380.
 
-No production credentials or AI API key are needed for Phase 1.
+Local database credentials and a generated JWT secret are required. No AI key is needed.
 
 ## Local setup
 
-Run commands from the repository root:
+### Clone and install
+
+From the parent directory where you want to create the project, run the following in PowerShell or a Linux/macOS shell. If you already have a checkout, skip the clone and change to its root.
 
 ```sh
+git clone https://github.com/shoaibali841/KrikPulse-AI-Powered-Real-Time-Cricket-Intelligence-Platform KrikPulse
+cd KrikPulse
 pnpm install --frozen-lockfile
 ```
 
-Copy `.env.example` to `.env` without overwriting an existing file:
+The root and workspace package.json files declare dependencies. pnpm-workspace.yaml selects the apps and shared packages, and pnpm-lock.yaml records the resolved versions. Use the pinned pnpm version above. Run all remaining commands from the repository root.
 
-- PowerShell: `Copy-Item .env.example .env` (only if `.env` does not exist).
-- Linux/macOS: `cp -n .env.example .env`.
+### Configure the local environment
 
-Review the local-only credentials before starting services:
+Copy [.env.example](.env.example) once. Both commands preserve an existing .env file.
+
+**Windows PowerShell**
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+**Linux/macOS**
+
+```sh
+test -e .env || cp .env.example .env
+```
+
+Review the [environment settings](#environment) before startup. Keep credentials local. If you change database credentials or ports, update the corresponding connection URLs too.
+
+Generate a random signing secret and set JWT_SECRET in the ignored `.env`; it has
+no default. Follow [authentication setup](docs/authentication.md) for generation,
+test database isolation and optional admin provisioning.
+
+### Start the services and apps
 
 ```sh
 docker compose config --quiet
 docker compose up -d --wait
+docker compose ps
+pnpm db:generate
+pnpm db:deploy
 pnpm dev
 ```
 
-Open http://localhost:3000. The API at http://localhost:4000/api/health returns
-exactly `{"status":"ok"}`. This is **process liveness**, not a database/Redis readiness check.
-The foundation apps can run without Docker because they do not yet use the services.
+Check that PostgreSQL and Redis are healthy. The API connects to both before listening.
 
-Wait for Next.js Ready, API server.started with the configured port and worker.started with mode idle-foundation. The worker intentionally generates no jobs. Verify the default API from another terminal (use curl.exe on Windows or curl on Linux).
+Wait for Next.js to report `Ready`, the API to log `server.started` and the worker to log `worker.started` in `idle-foundation` mode. The worker intentionally generates no jobs.
 
-```sh
-curl -fsS http://localhost:4000/api/health
+- Frontend at http://localhost:3000
+- API base at http://localhost:4000; [GET /api/health](http://localhost:4000/api/health) remains public.
+
+### Verify API health
+
+In a second terminal, expect HTTP 200 and exactly `{"status":"ok"}`. This checks API process liveness only.
+
+**Windows PowerShell**
+
+```powershell
+curl.exe -i -fsS http://localhost:4000/api/health
 ```
 
-Expect HTTP 200 and exactly `{"status":"ok"}`. For independent startup, stop the combined runner first, then run each of these commands in a separate terminal at the repository root. Turbo builds the selected app's shared dependencies first.
+**Linux/macOS**
+
+```sh
+curl -i -fsS http://localhost:4000/api/health
+```
+
+### Run apps independently
+
+Stop the combined runner first. Run each selected command in its own terminal. Turbo builds shared dependencies before starting the app.
 
 ```sh
 pnpm exec turbo run dev --filter=@krikpulse/web
@@ -90,7 +135,12 @@ pnpm exec turbo run dev --filter=@krikpulse/api
 pnpm exec turbo run dev --filter=@krikpulse/worker
 ```
 
-If startup stalls, check the Node and pnpm versions, port ownership and the first failing task. For startup.failed review NODE_ENV, API_PORT, WEB_ORIGIN and timeout bounds without printing secrets. For EADDRINUSE choose an available port or stop your previous runner. The API and worker use Node watch mode with the tsx loader. A source save should log a restart and a new startup event. Restart the root command after editing the root environment.
+### Troubleshooting and shutdown
+
+- If installation fails, check `node --version` and `pnpm --version` against the prerequisites. A frozen lockfile error can indicate mismatched manifests and lockfile. Check that they came from the same revision.
+- If Compose cannot connect, start Docker and check `docker compose ps`.
+- For `startup.failed`, check NODE_ENV, API_PORT, WEB_ORIGIN and timeout bounds without printing secrets. Restart after editing .env.
+- For `EADDRINUSE`, stop your previous runner or choose a free port. The API and worker use Node watch mode with the tsx loader. Saving a source file should log a restart and a new startup event.
 
 Press Ctrl+C once and check that both listeners close before starting again.
 
@@ -119,9 +169,9 @@ Set PORT in the shell to change the Next port (default 3000) and update WEB_ORIG
 | NODE_ENV                                      | Validated enum for API/worker; framework-managed for web             |
 | API_PORT                                      | Validated integer 1-65535; default 4000                              |
 | WEB_ORIGIN                                    | Exact origin, no trailing slash. Local default http://localhost:3000 |
-| DATABASE_URL                                  | Prisma CLI configuration; no application DB connection yet           |
-| REDIS_URL                                     | Reserved; no Redis connection yet                                    |
-| JWT_SECRET                                    | Reserved, optional, unused until auth is built                       |
+| DATABASE_URL                                  | Required PostgreSQL connection for API, provisioning and migrations  |
+| REDIS_URL                                     | Required Redis connection for shared authentication rate limits      |
+| JWT_SECRET                                    | Required random signing key, at least 64 hexadecimal characters      |
 | GEMINI_API_KEY, GEMINI_MODEL                  | Reserved, optional, unused until AI is built                         |
 | NEXT_PUBLIC_API_URL                           | Public HTTP(S) URL, validated separately                             |
 | NEXT_PUBLIC_WS_URL                            | Public WS(S) URL; socket endpoint is not implemented                 |
@@ -135,31 +185,34 @@ headers, query strings and environment objects. Do not add such values to logger
 
 ## Commands and verification
 
-| Command                       | Purpose                                                 |
-| ----------------------------- | ------------------------------------------------------- |
-| pnpm dev                      | Build shared packages, then watch all three apps        |
-| pnpm build                    | Build packages in dependency order, then apps           |
-| pnpm lint                     | ESLint across workspace                                 |
-| pnpm typecheck                | Check apps and packages; generate Next route types      |
-| pnpm test                     | Build shared packages and run Vitest/Supertest          |
-| pnpm format                   | Format source and documentation                         |
-| pnpm format:check             | Check formatting                                        |
-| pnpm db:validate              | Validate the model-free Prisma datasource configuration |
-| docker compose config --quiet | Validate local Compose configuration                    |
-| docker compose ps             | Inspect infrastructure health                           |
+| Command                       | Purpose                                               |
+| ----------------------------- | ----------------------------------------------------- |
+| pnpm dev                      | Build shared packages, then watch all three apps      |
+| pnpm build                    | Build packages in dependency order, then apps         |
+| pnpm lint                     | ESLint across workspace                               |
+| pnpm typecheck                | Check apps and packages; generate Next route types    |
+| pnpm test                     | Build shared packages and run Vitest/Supertest        |
+| pnpm format                   | Format source and documentation                       |
+| pnpm format:check             | Check formatting                                      |
+| pnpm db:validate              | Validate the User schema and datasource configuration |
+| docker compose config --quiet | Validate local Compose configuration                  |
+| docker compose ps             | Inspect infrastructure health                         |
 
 Shared package changes require rebuilding that package (or restarting `pnpm dev`);
 this foundation does not run extra persistent package compilation watchers.
 Turbo caches deterministic build/typecheck results. Runtime development tasks are uncached.
 Tests and lint run directly from the root and do not use Turbo result caching.
 
-CI installs with the frozen lockfile and runs format, lint, types, tests, Prisma validation,
-build and Compose validation. CI does not need a running database or production credentials.
+CI installs with the frozen lockfile, starts isolated PostgreSQL/Redis services and
+runs generation, migrations, format, lint, types, tests, Prisma validation,
+build and Compose validation. No production credentials are needed. Locally set
+TEST_DATABASE_URL to an isolated database and run `pnpm test:prepare` before `pnpm test`.
 The tests do not establish the future throughput/replay/AI acceptance criteria.
 
 ## Test logins
 
-**Pending** - authentication is not implemented. No demo credentials exist.
+No demo credentials exist. Register through `/signup`, or provision an administrator
+explicitly with `pnpm admin:provision` using the [secure workflow](docs/authentication.md).
 
 ## Project documentation
 
@@ -173,7 +226,7 @@ The tests do not establish the future throughput/replay/AI acceptance criteria.
 
 ## CODEX-01B planning guide
 
-The official problem is **Krikbuzz Live: a live cricket match centre with AI.** KrikPulse remains the product name. [Official coverage and rubric](docs/requirements.md) describe planned acceptance. Only the foundation is implemented.
+The official problem is **Krikbuzz Live: a live cricket match centre with AI.** KrikPulse remains the product name. [Official coverage and rubric](docs/requirements.md) describe planned acceptance. Foundation and authentication code are implemented; see the CODEX-02 report for remaining acceptance work.
 
 - [Data model](docs/data-model.md) and [AI architecture](docs/ai-architecture.md)
 - [Test strategy](docs/test-strategy.md) and [performance plan](docs/performance-plan.md)
