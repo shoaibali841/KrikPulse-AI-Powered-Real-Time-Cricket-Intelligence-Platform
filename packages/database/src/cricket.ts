@@ -18,6 +18,7 @@ import {
   validateState,
 } from '@krikpulse/cricket-engine';
 import { Prisma, type PrismaClient } from './generated/prisma/client.js';
+import { settlePredictions } from './prediction-settlement.js';
 
 export class MatchNotFound extends Error {}
 export class InvalidCursor extends Error {}
@@ -109,6 +110,42 @@ async function openInnings(
   });
 }
 
+// Caller holds the match-row lock; predictions can open the first-over window.
+export async function activeInnings(tx: Tx, matchId: string, startedAt: Date) {
+  const match = await tx.match.findUniqueOrThrow({
+    where: { id: matchId },
+    include: {
+      home: { include: { players: { orderBy: { position: 'asc' } } } },
+      away: { include: { players: { orderBy: { position: 'asc' } } } },
+    },
+  });
+  const home = match.home.players.map((p) => p.id);
+  const away = match.away.players.map((p) => p.id);
+  let cycle = await tx.matchCycle.findFirst({ where: { matchId }, orderBy: { number: 'desc' } });
+  if (!cycle || cycle.completedAt)
+    cycle = await tx.matchCycle.create({
+      data: { matchId, number: (cycle?.number ?? 0) + 1, startedAt },
+    });
+  let innings = await tx.innings.findFirst({
+    where: { cycleId: cycle.id },
+    orderBy: { number: 'desc' },
+  });
+  if (!innings) innings = await openInnings(tx, cycle.id, 1, home, away, match.maxLegalBalls, null);
+  if (innings.completedAt) {
+    if (innings.number !== 1) throw new Error('Completed chase without completed cycle');
+    innings = await openInnings(
+      tx,
+      cycle.id,
+      2,
+      away,
+      home,
+      match.maxLegalBalls,
+      validateState(innings.state).runs + 1,
+    );
+  }
+  return { match, cycle, innings };
+}
+
 // The returned event is a committed event: this promise resolves only after COMMIT.
 // The due check and all transitions share the same database row lock, across processes.
 export async function advanceMatch(
@@ -125,43 +162,12 @@ export async function advanceMatch(
       if (!locked.length) throw new MatchNotFound('Match not found');
       const match = await tx.match.findUniqueOrThrow({
         where: { id: matchId },
-        include: {
-          home: { include: { players: { orderBy: { position: 'asc' } } } },
-          away: { include: { players: { orderBy: { position: 'asc' } } } },
-        },
       });
       const startedAt = await now(tx);
       if (match.nextDueAt > startedAt) return null;
       if (match.lastSeq >= BigInt(CRICKET.maxSequence))
         throw new Error('JSON sequence range exhausted');
-      const home = match.home.players.map((p) => p.id);
-      const away = match.away.players.map((p) => p.id);
-      let cycle = await tx.matchCycle.findFirst({
-        where: { matchId },
-        orderBy: { number: 'desc' },
-      });
-      if (!cycle || cycle.completedAt)
-        cycle = await tx.matchCycle.create({
-          data: { matchId, number: (cycle?.number ?? 0) + 1, startedAt },
-        });
-      let innings = await tx.innings.findFirst({
-        where: { cycleId: cycle.id },
-        orderBy: { number: 'desc' },
-      });
-      if (!innings)
-        innings = await openInnings(tx, cycle.id, 1, home, away, match.maxLegalBalls, null);
-      if (innings.completedAt) {
-        if (innings.number !== 1) throw new Error('Completed chase without completed cycle');
-        innings = await openInnings(
-          tx,
-          cycle.id,
-          2,
-          away,
-          home,
-          match.maxLegalBalls,
-          validateState(innings.state).runs + 1,
-        );
-      }
+      const { cycle, innings } = await activeInnings(tx, matchId, startedAt);
       const before = validateState(innings.state);
       const { state, delivery } = applyDelivery(before, choose(structuredClone(before)));
       const seq = match.lastSeq + 1n;
@@ -204,6 +210,7 @@ export async function advanceMatch(
         where: { id: innings.id },
         data: { state: json(state), completedAt: state.complete ? recordedAt : null },
       });
+      await settlePredictions(tx, cycle.id, innings.number, over, state.complete, recordedAt);
       if (state.complete && innings.number === 2) {
         const first = await tx.innings.findUniqueOrThrow({
           where: { cycleId_number: { cycleId: cycle.id, number: 1 } },

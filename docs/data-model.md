@@ -2,8 +2,8 @@
 
 The User model is implemented in PHASE-02; see [actual auth schema](authentication.md).
 The table below is the original multi-phase blueprint. The implemented PHASE-03
-schema and its differences are recorded at the end of this document; predictions,
-chat, AI, push and outbox remain planning only. PK and unique keys imply indexes.
+schema and later phase differences are recorded at the end of this document;
+chat, AI and push remain planning only. PK and unique keys imply indexes.
 FK references target the named PK unless noted. Use stable IDs, UTC timestamps and
 restricted deletes for historical references. Validate cross-row invariants in the
 same transaction. Store facts once and rebuild projections from them.
@@ -89,3 +89,17 @@ with scoring. `SKIP LOCKED`, expiring claims and UUID fencing support concurrent
 publishers; a retry can duplicate a Redis hint, never a per-connection application
 delivery. Retain required Ball history and fixed publication metadata; no automatic
 record deletion or separate permanent outbox payload. See [ADR-007](decisions/ADR-007.md).
+
+## PHASE-05 implemented prediction model
+
+Migration 202612260002_predictions adds Prediction and PredictionStatus only.
+Foreign keys reference User, MatchCycle and the composite Innings(cycleId,number).
+The target over is identified by (cycleId,innings,over), because its Over row does
+not exist until the first physical delivery. Unique (userId,cycleId,innings,over)
+enforces one immutable choice. An indexed cycle/innings/over/status supports
+settlement. SQL checks bound innings, over, bucket and settlement state.
+
+Pending rows have null points/settledAt. Settled rows have 0/3/10 points and a
+timestamp; void rows have zero and a timestamp. No separate Settlement or
+leaderboard table is needed. Aggregation reads a repeatable-read snapshot of the
+latest cycle. Existing rows, migrations and Ball publication tracking are preserved.

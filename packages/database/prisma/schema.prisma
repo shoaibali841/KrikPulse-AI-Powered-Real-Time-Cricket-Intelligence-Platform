@@ -14,13 +14,14 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String   @db.VarChar(100)
-  email        String   @unique @db.VarChar(254)
-  passwordHash String   @db.VarChar(60)
-  role         Role     @default(fan)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  predictions  Prediction[]
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String       @db.VarChar(100)
+  email        String       @unique @db.VarChar(254)
+  passwordHash String       @db.VarChar(60)
+  role         Role         @default(fan)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
 }
 
 model Team {
@@ -56,12 +57,13 @@ model Match {
 }
 
 model MatchCycle {
-  id          String    @id @default(uuid()) @db.Uuid
-  matchId     String    @db.VarChar(64)
-  match       Match     @relation(fields: [matchId], references: [id])
+  predictions Prediction[]
+  id          String       @id @default(uuid()) @db.Uuid
+  matchId     String       @db.VarChar(64)
+  match       Match        @relation(fields: [matchId], references: [id])
   number      Int
-  startedAt   DateTime  @default(now()) @db.Timestamptz(3)
-  completedAt DateTime? @db.Timestamptz(3)
+  startedAt   DateTime     @default(now()) @db.Timestamptz(3)
+  completedAt DateTime?    @db.Timestamptz(3)
   result      Json?
   innings     Innings[]
 
@@ -69,12 +71,13 @@ model MatchCycle {
 }
 
 model Innings {
-  id          String     @id @default(uuid()) @db.Uuid
-  cycleId     String     @db.Uuid
-  cycle       MatchCycle @relation(fields: [cycleId], references: [id])
+  predictions Prediction[]
+  id          String       @id @default(uuid()) @db.Uuid
+  cycleId     String       @db.Uuid
+  cycle       MatchCycle   @relation(fields: [cycleId], references: [id])
   number      Int
   state       Json
-  completedAt DateTime?  @db.Timestamptz(3)
+  completedAt DateTime?    @db.Timestamptz(3)
   overs       Over[]
 
   @@unique([cycleId, number])
@@ -112,4 +115,29 @@ model Ball {
 
   @@id([matchId, seq])
   @@index([overId])
+}
+
+enum PredictionStatus {
+  pending
+  settled
+  void
+}
+
+model Prediction {
+  id            String           @id @default(uuid()) @db.Uuid
+  userId        String           @db.Uuid
+  user          User             @relation(fields: [userId], references: [id])
+  cycleId       String           @db.Uuid
+  cycle         MatchCycle       @relation(fields: [cycleId], references: [id])
+  innings       Int
+  targetInnings Innings          @relation(fields: [cycleId, innings], references: [cycleId, number])
+  over          Int
+  bucket        String           @db.VarChar(5)
+  status        PredictionStatus @default(pending)
+  points        Int?
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  settledAt     DateTime?        @db.Timestamptz(3)
+
+  @@unique([userId, cycleId, innings, over])
+  @@index([cycleId, innings, over, status])
 }

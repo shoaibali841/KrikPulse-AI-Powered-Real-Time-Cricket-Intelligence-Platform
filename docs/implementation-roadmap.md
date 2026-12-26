@@ -1,5 +1,9 @@
 # Proposed implementation gates
 
+PHASE-05 implements P/R, persistent predictions and transactionally settled awards,
+with ball-triggered leaderboard refresh. Human verification remains required;
+see [PHASE-05](phase-05-report.md). PHASE-06 has not started.
+
 Progress update, PHASE-04: the approved brief brings native hub and Redis G1
 backend distribution into this phase. Local two-instance acceptance is recorded
 in [the report](phase-04-report.md). PHASE-08 still owns deployment-scale validation

@@ -1,5 +1,30 @@
 # AI usage log
 
+## PHASE-05 implementation — 2026-12-26
+
+OpenAI Codex implemented persistent M4 fan predictions, shared transactional locking,
+automatic idempotent awards/voids and public latest-cycle leaderboard aggregation.
+The existing ball protocol supplies the documented leaderboard REST refresh trigger;
+no new frontend UI, WebSocket frame, dependency or PHASE-06 feature was introduced.
+The approved brief's symmetric adjacent scoring is explicit; partial overs are
+voided, and delayed requests resolve against the active cycle without a cycle token.
+
+Real PostgreSQL targeted tests passed 13/13. The final regression passed 158/158,
+including all previous 145 cases. Initial failures exposed fixture assumptions
+about immediately due ticks; only owned fixture timing was made deterministic,
+and the affected 18-case cricket suite passed before the final regression.
+The additive migration was tested in the existing isolated database first. Prior
+PHASE-04 load evidence was not rerun. See [the phase report](phase-05-report.md)
+for final engineering results, data preservation and limitations. This is AI-assisted
+implementation and automated evidence; human PHASE-05 acceptance is still pending.
+
+Final lint, typecheck (14 tasks), build (9 tasks), schema validation, formatting,
+whitespace and redacted secret/artifact/link checks passed. The normal development
+database migration followed isolated tests, and existing-record fingerprints
+matched before/after. No dependencies were installed or Git files staged/committed/
+pushed. Recommendation: GO for human review, with documented rule interpretations
+and frontend/deployment limitations.
+
 ## GIT-04 human transport acceptance and pre-commit preparation
 
 The human confirmed API startup on 4000, both Redis clients ready, isolated worker

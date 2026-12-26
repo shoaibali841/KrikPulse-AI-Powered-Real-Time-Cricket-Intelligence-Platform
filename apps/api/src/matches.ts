@@ -8,6 +8,9 @@ import {
   simulateResponseSchema,
   matchesResponseSchema,
   ballsResponseSchema,
+  PREDICTION,
+  predictionRequestSchema,
+  predictionResponseSchema,
 } from '@krikpulse/contracts';
 import {
   advanceMatch,
@@ -15,6 +18,9 @@ import {
   readBalls,
   MatchNotFound,
   InvalidCursor,
+  submitPrediction,
+  readLeaderboard,
+  PredictionConflict,
   type PrismaClient,
 } from '@krikpulse/database';
 import { authenticate, authorize, createTokens } from './auth.js';
@@ -39,6 +45,8 @@ export function createMatchRouter(
         throw new HttpError(404, 'MATCH_NOT_FOUND', 'Match not found');
       if (error instanceof InvalidCursor)
         throw new HttpError(400, 'INVALID_CURSOR', 'Cursor is ahead of match');
+      if (error instanceof PredictionConflict)
+        throw new HttpError(409, 'PREDICTION_CONFLICT', error.message);
       throw error;
     }
   }
@@ -74,5 +82,37 @@ export function createMatchRouter(
       res.status(202).json(simulateResponseSchema.parse({ matchId: id, status: 'running' }));
     },
   );
+  router.post(
+    PREDICTION.paths.submit,
+    authenticate(db, createTokens(auth)),
+    authorize('fan'),
+    async (req, res) => {
+      const id = parseId(req.params.id);
+      const body = predictionRequestSchema.safeParse(req.body);
+      if (!body.success || Object.keys(req.query).length)
+        throw new HttpError(400, 'INVALID_REQUEST', 'Provide innings, over and a supported bucket');
+      const pick = await operation(() =>
+        submitPrediction(db, id, req.auth!.id, body.data, simulator.SIM_TRANSACTION_TIMEOUT_MS),
+      );
+      res.status(201).json(
+        predictionResponseSchema.parse({
+          prediction: {
+            id: pick.id,
+            cycleId: pick.cycleId,
+            innings: pick.innings,
+            over: pick.over,
+            bucket: pick.bucket,
+          },
+        }),
+      );
+    },
+  );
+  router.get(PREDICTION.paths.leaderboard, async (req, res) => {
+    const id = parseId(req.params.id);
+    if (Object.keys(req.query).length)
+      throw new HttpError(400, 'INVALID_REQUEST', 'Leaderboard uses the current cycle');
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await operation(() => readLeaderboard(db, id)));
+  });
   return router;
 }

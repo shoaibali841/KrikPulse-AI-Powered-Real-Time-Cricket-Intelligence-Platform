@@ -31,7 +31,7 @@ B1-B3, SIM, H and SUB are internal identifiers. M1-M7, SIM, H and submission con
 | SIM | 03 worker/database         | M D X, teams, players, cycles, M1                     | Persisted cadence window, restart and concurrent producers                               | Hosted uptime and failure recovery                        | Implemented; local evidence in PHASE-03 report              |
 | M2  | 03 engine/worker/API       | M D W, SIM ordered balls                              | Automated engine/persistence checks and GIT-03 human scoring, transitions and restart    | Supported subset; match UI and W deferred                 | Locally verified (backend scope); UI deferred               |
 | M3  | 04 API/web                 | W D, M2 cursor and durable rows                       | Local 50-client/two-process measurement and ordered replay; deployed test pending        | Buffer overflow, clock error                              | Locally verified; GIT-04 human transport passed             |
-| M4  | 05 API/worker/database     | P R W, M1-M3 fan, over, settlement                    | One accepted pick before lock, one award, correct live totals                            | Meaning of next, incomplete overs, transitions and resets | Planned                                                     |
+| M4  | 05 API/worker/database     | P R W, M1-M3 fan, over, settlement                    | One accepted pick before lock, one award, correct live totals                            | Meaning of next, incomplete overs, transitions and resets | Backend locally verified; human review pending              |
 | M5  | 06 API/ai                  | C W, M1 M3, approved chat and shared limiter          | Sixth blocked, abuse 422, only approved text reaches same match                          | Limit scope and provider failure                          | Planned                                                     |
 | M6  | 06 worker/API/ai           | Q W, M2 M3 delivery and batter facts                  | Every ball has one grounded AI line, independent live path, correct answers or refusal   | Model budget, injection, missing facts                    | Reserved AI only                                            |
 | M7  | 07 web                     | H S L M D W P R C Q X, M1-M6 states                   | Mobile score, feed, picks, ranking, chat and Ask usable with keyboard and assistive tech | Focus and announcement overload                           | Landing page only                                           |
@@ -65,7 +65,7 @@ evidence from the PHASE-04 brief, not an independently fetched workflow result.
 Admin route X has real PostgreSQL authorization/concurrency integration coverage.
 PHASE-04 adds M3/G1 backend evidence in [its report](phase-04-report.md); hosted
 PHASE-04 CI remains pending; GIT-04 human transport verification passed as recorded
-below. M4 and later features remain planned.
+below. PHASE-05 now adds M4 backend implementation; M5 and later remain planned.
 
 ### GIT-03 local acceptance evidence
 
@@ -87,7 +87,7 @@ This is not graceful shutdown evidence. Historical 126-test, typecheck, build an
 cadence results were not rerun for documentation-only changes.
 
 At GIT-03, M3 onward was unimplemented. PHASE-04 now implements the M3/G1 backend;
-the match scoreboard UI and M4 onward remain future work. No full competition or
+the match scoreboard UI and M5 onward remain future work. No full competition or
 production acceptance is implied. Keyboard accessibility, hosted PHASE-04 CI and
 deployment concerns remain open. See [GIT-03 audit](phase-03-report.md#28-git-03-acceptance-and-precommit-audit).
 

@@ -36,7 +36,7 @@ awaits each tick, retries with capped backoff, and resumes the durable head afte
 restart. See [ADR-006](docs/decisions/ADR-006.md) for transaction and schema details.
 The explicit demo seed contains fictional identities only. PHASE-03 did not add
 WebSocket publication; PHASE-04 now implements it via Ball metadata and Redis.
-There is no runtime seed, prediction or AI behavior.
+There is no runtime seed or AI behavior. PHASE-05 adds persistent predictions and settlement.
 
 | Unit           | Responsibility                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ is implemented. Empty directory trees and mock working features are intentionall
 The User model is migrated for M1. [Authentication architecture](docs/authentication.md)
 documents fields, constraints, password/token policy, rate limits and provisioning.
 Team, Player, Match, MatchCycle, Innings, Over and Ball are implemented for M2/SIM.
-Prediction, chat and AI models remain proposals. Ball publication metadata now
+Chat and AI models remain proposals. Predictions now persist choices and awards. Ball publication metadata now
 provides the durable outbox without a separate event table.
 
 See the [proposed ER diagram and constraints](docs/data-model.md). A stable match owns multiple cycles. Each cycle has innings and overs. A delivery belongs to an over and is uniquely identified by match and seq. Preserve seq across cycles. Refer to [scoring and simulator rules](docs/cricket-rules.md).
@@ -155,6 +155,18 @@ sequenceDiagram
 
 See [socket protocol](docs/websocket-protocol.md) for overflow and cleanup. The API may broadcast chat only after the moderation verdict and durable commit. [AI architecture](docs/ai-architecture.md) separates that decision from asynchronous ball commentary and summaries.
 
-## Proposed prediction settlement
+## Prediction settlement (PHASE-05)
 
-API and simulator lock match then over in the same order. A fan insert must win before the first delivery closes the window. Unique fan and over prevent a second choice. Completion writes a durable settlement intent. The worker calculates team runs from the over, records at most one award per prediction and commits a versioned publication intent. Hubs broadcast cycle totals. Clients can refresh the leaderboard after a gap. Keep ambiguous points and partial-over treatment under review.
+API submissions and advancement share the match-row lock. Only the next unstarted
+over of the active innings accepts a fan's choice. The shared transition helper
+can open the first innings/cycle before its first delivery without generating a
+ball. The first physical delivery locks that over, including wides/no-balls.
+
+The scoring transaction settles full six-legal-ball overs using persisted team
+runs including extras. Choices store one immutable award; pending-only updates
+make retries idempotent. Innings completion voids remaining pending choices with
+zero points. The public leaderboard aggregates settled choices for the latest
+cycle and sorts points descending, UUID ascending for ties. Existing ball frames
+trigger REST refresh after over/innings completion; settlement is already committed
+when the frame becomes visible. No new WebSocket frame or separate cache is needed.
+See [PHASE-05 rules and evidence](docs/phase-05-report.md).

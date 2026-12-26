@@ -1,6 +1,6 @@
 # Krikbuzz Live contract register
 
-H, S, L, M, D, W and X are implemented. `GET /api/auth/me` adds a protected current-user lookup
+H, S, L, M, D, W, P, R and X are implemented. `GET /api/auth/me` adds a protected current-user lookup
 returning `{id,email,name,role}`. See [authentication](authentication.md) for validation,
 status codes, JWT policy and limits. Keys are internal references. The official
 columns preserve the supplied contract. A dash means unspecified. Use
@@ -94,3 +94,31 @@ required evaluator fields.
 | X   | Admin bearer, no body proposed                                                           | 202 {matchId,status}                                          | Ensure simulator running idempotently. Reject fan 403. Repeated starts cannot fork producers                                     |
 
 Existing JSON errors use `{error:{code,message,requestId}}` and X-Request-Id. Unknown route 404 NOT_FOUND, malformed JSON 400 INVALID_JSON, body above 16 KiB 413 PAYLOAD_TOO_LARGE, unexpected failure 500 INTERNAL_ERROR. Preserve this shape. Confirm protected route policy, token lifetime, length limits, simulation semantics and future-cursor handling with evaluators. D must deliver the full suffix even if internally fetched in pages.
+
+## PHASE-05 prediction and leaderboard behavior
+
+POST P requires a current fan role; missing/invalid token gives 401 and admin gives 403. Strict JSON is exactly {innings,over,bucket}, with integer innings 1–2, over
+1–20 and bucket 0-5/6-10/11+. Invalid input/query gives 400 INVALID_REQUEST; unknown
+match gives 404 MATCH_NOT_FOUND. Duplicate/closed/ineligible targets give 409
+PREDICTION_CONFLICT. Success is 201 {prediction:{id,cycleId,innings,over,bucket}}.
+
+The server resolves the current cycle under the match lock. Eligible means only
+the immediately next unstarted over in the active innings, including during the
+preceding over. No future innings or more distant over. First physical delivery
+locks that over. First-over submission may initialize the next cycle/innings.
+Because the official request has no cycle token, identical delayed requests across
+cycles cannot be distinguished: the active cycle at processing time governs.
+
+GET R is public, no query parameters, Cache-Control: no-store. Response:
+{cycleId,version,entries:[{userId,name,rank,points,predictions,correct,adjacent,incorrect}]}.
+cycleId is null before a cycle exists; version is the committed match lastSeq.
+Only settled choices contribute; void/pending choices are excluded. Points sort
+descending, UUID ascending; ranks are sequential positions, including tied scores.
+Only public ID/display name is returned, never email/hash/token. A completed cycle
+remains visible until the next cycle opens; historical awards remain stored.
+
+Live refresh strategy: fetch R initially, after reconnect, on cycleId change and
+after a ball with overComplete or inningsComplete. Settlement commits with that
+ball, so a subsequent R read includes its award. Coalesce concurrent fetches and
+discard older responses using (cycleId,version). The flat ball protocol is unchanged;
+no extra leaderboard frame or full frontend UI is implemented in this phase.

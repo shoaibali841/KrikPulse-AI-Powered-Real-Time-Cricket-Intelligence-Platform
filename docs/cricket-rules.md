@@ -62,3 +62,21 @@ Use ordered buckets `0-5`, `6-10`, `11+` on team runs including extras. **Assump
 2. POST P derives fan from bearer. Lock match then target over in simulator order. Verify active cycle, target and open state under lock. Optionally accept an expected cycle header for stale clients. Without it identical delayed requests across cycles cannot be distinguished. Confirm policy. Reject closed targets with 409. Treat first delivery including an illegal ball as start, pending confirmation.
 3. Enforce unique (fanId,overId) where overId resolves cycle, innings and over. Reject edits and duplicates. On completion persist a settlement task atomically. Compute bucket from committed deliveries. Insert one settlement per prediction with conflict protection. Publish a new ranking version after commit.
 4. Sum points by fan for current cycle, order descending with stable user ID tie-break proposed. Refresh via R and leaderboard frames. Confirm reset versus lifetime aggregation and tie rules. Propose voiding incomplete overs with no points if innings ends early. Preserve full sixth-ball settlement. Confirm before implementation.
+
+## PHASE-05 adopted prediction rules
+
+The approved PHASE-05 brief specifies adjacent scoring: exact bucket 10, either
+adjacent bucket 3, other bucket 0. This resolves the implementation choice in the
+earlier proposal; the official phrase "next one" is still ambiguous and has not
+received a separate evaluator interpretation. Buckets use team runs including
+all extras. Predictions open for the next unstarted over during the preceding
+over, and before the first ball; only the current innings is eligible. The first
+physical delivery, including a wide/no-ball, closes the target window.
+
+A full six-legal-ball over settles normally, even if innings ends on that delivery.
+An innings-ending partial over is void (zero points), not guessed/scored as a full
+over. All other pending picks for that completed innings, including an unstarted
+next over, are voided in the same transaction. Latest-cycle rankings reset when a
+new cycle opens; historical awards persist. The required request has no cycle ID,
+so delayed requests resolve against the active cycle. These policies are documented
+choices, not additional official competition wording.

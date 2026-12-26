@@ -62,6 +62,8 @@ async function fixture(maxLegalBalls = 6) {
     ] as const,
   };
   await provisionMatch(db, input);
+  // These fixtures test delivery behavior, not wall-clock alignment at seed time.
+  await due(id);
   return input;
 }
 // Only owned test fixtures are accelerated; production code never backdates a delivery.
