@@ -5,8 +5,9 @@ import { createLogger } from '@krikpulse/logger';
 import { createApp } from './app.js';
 import { createAuthRouter } from './auth.js';
 import { createAuthLimiter } from './rate-limit.js';
-import { parseSimulatorEnv } from '@krikpulse/config';
+import { parseSimulatorEnv, parseRealtimeEnv } from '@krikpulse/config';
 import { createMatchRouter } from './matches.js';
+import { attachRealtime } from './realtime.js';
 
 const logger = createLogger('api');
 let cleanup = async () => {};
@@ -14,6 +15,7 @@ try {
   loadRootEnv();
   const config = parseApiEnv(process.env);
   const authConfig = parseAuthEnv(process.env);
+  const realtimeConfig = parseRealtimeEnv(process.env);
   const db = createDatabase(parseDatabaseEnv(process.env));
   const limiter = createAuthLimiter(authConfig, () => logger.error('redis.unavailable'));
   cleanup = async () => {
@@ -23,7 +25,6 @@ try {
   await db.$connect();
   await limiter.redis.connect();
   const authRouter = await createAuthRouter(db, authConfig, limiter.middleware);
-  // Explicit HTTP server is the future ws upgrade boundary; no WS protocol yet.
   const server = createServer(
     createApp(
       config,
@@ -32,6 +33,12 @@ try {
       createMatchRouter(db, authConfig, parseSimulatorEnv(process.env)),
     ),
   );
+  const realtime = attachRealtime(server, db, config, authConfig, realtimeConfig, logger);
+  const closeResources = cleanup;
+  cleanup = async () => {
+    await realtime.close();
+    await closeResources();
+  };
   server.requestTimeout = config.API_REQUEST_TIMEOUT_MS;
   server.headersTimeout = config.API_HEADERS_TIMEOUT_MS;
   let stopping = false;
@@ -45,12 +52,15 @@ try {
       process.exit(1);
     }, config.API_SHUTDOWN_TIMEOUT_MS);
     deadline.unref();
+    // Stop upgraded sockets before waiting for the HTTP server to finish.
+    const resources = cleanup();
     server.close((error) => {
-      void cleanup()
+      void resources
         .then(() => {
           clearTimeout(deadline);
           logger.info('shutdown.completed', { success: !error });
           process.exitCode = error ? 1 : 0;
+          if (process.connected) process.disconnect();
         })
         .catch(() => {
           logger.error('shutdown.failed');
@@ -60,6 +70,9 @@ try {
   };
   process.once('SIGINT', () => shutdown('SIGINT'));
   process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('message', (message: unknown) => {
+    if (message === 'shutdown') shutdown('IPC');
+  });
   server.on('error', (error: NodeJS.ErrnoException) => {
     logger.error('server.failed', { code: error.code ?? 'UNKNOWN' });
     process.exitCode = 1;

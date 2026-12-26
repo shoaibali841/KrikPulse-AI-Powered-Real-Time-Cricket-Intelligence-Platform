@@ -19,8 +19,11 @@ PHASE-03 adds the pure scoring engine, durable `demo` cycles and ball history,
 match REST reads and admin-only advancement. See [the phase report](docs/phase-03-report.md).
 GIT-03 records M2 as locally verified for the backend scope, including human
 inspection of persistent scores, innings/cycle transitions and restart history.
-Hosted PHASE-03 CI and deployment acceptance remain unverified.
-WebSocket replay, predictions, leaderboards, chat and all AI features are **pending**.
+CI-03 for a9e45df is human-confirmed screenshot evidence; deployment remains unverified.
+PHASE-04 adds native WebSocket replay, durable publication tracking and Redis
+cross-instance distribution. See [the report](docs/phase-04-report.md),
+[protocol/configuration](docs/websocket-protocol.md) and [ADR-007](docs/decisions/ADR-007.md).
+Predictions, leaderboards, chat and all AI features are **pending**.
 The existing landing page is preserved; a match UI is deferred. It does not display
 invented scores or imply that these features are available.
 
@@ -30,14 +33,13 @@ pnpm Workspaces, Turborepo, TypeScript, Next.js App Router, React, Tailwind,
 Express, Zod, Prisma configuration, PostgreSQL, Redis, Vitest, Supertest,
 ESLint, Prettier, Docker Compose and GitHub Actions.
 
-Native `ws`, BullMQ and AI SDKs are
-planned; they are deliberately not installed until their features need them.
+Native `ws` is installed for PHASE-04. BullMQ and AI SDKs remain deferred.
 See [dependency decisions](docs/dependencies.md) and the workspace lockfile.
 
 ## Structure
 
 - `apps/web`: landing and signup/login pages on port 3000; in-memory sessions.
-- `apps/api`: Express app factory and separate HTTP server on port 4000.
+- `apps/api`: Express HTTP server and native WebSocket hub on port 4000 by default.
 - `apps/worker`: sequential, database-coordinated demo simulator; no AI jobs.
 - `packages/config`: runtime server configuration validation.
 - `packages/contracts`: health, authentication, cricket state and delivery schemas/types.
@@ -208,6 +210,7 @@ headers, query strings and environment objects. Do not add such values to logger
 | pnpm db:validate              | Validate the user/cricket schema and datasource configuration          |
 | pnpm demo:provision           | Create fictional demo participants without resetting progress          |
 | pnpm simulator:verify         | Run two workers and restart checks against validated TEST_DATABASE_URL |
+| pnpm realtime:verify          | Measure 50 native clients across two API processes for 60 seconds      |
 | docker compose config --quiet | Validate local Compose configuration                                   |
 | docker compose ps             | Inspect infrastructure health                                          |
 
@@ -220,7 +223,8 @@ CI installs with the frozen lockfile, starts isolated PostgreSQL/Redis services 
 runs generation, migrations, format, lint, types, tests, Prisma validation,
 build and Compose validation. No production credentials are needed. Locally set
 TEST_DATABASE_URL to an isolated database and run `pnpm test:prepare` before `pnpm test`.
-The tests do not establish the future throughput/replay/AI acceptance criteria.
+PHASE-04 provides local replay/load evidence in its report. Deployed capacity and
+AI acceptance remain unverified.
 
 ## Test logins
 
@@ -232,7 +236,7 @@ explicitly with `pnpm admin:provision` using the [secure workflow](docs/authenti
 - [Architecture](ARCHITECTURE.md)
 - [Requirement traceability](docs/requirements.md)
 - [HTTP contracts](docs/api-contract.md)
-- [WebSocket protocol proposal](docs/websocket-protocol.md)
+- [WebSocket protocol](docs/websocket-protocol.md)
 - [Cricket rules and open decisions](docs/cricket-rules.md)
 - [AI usage log - human review pending](docs/ai-usage-log.md)
 - [Verification report](docs/foundation-report.md)

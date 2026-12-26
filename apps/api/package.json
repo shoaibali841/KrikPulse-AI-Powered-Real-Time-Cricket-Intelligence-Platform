@@ -12,19 +12,21 @@
   },
   "dependencies": {
     "@krikpulse/config": "workspace:*",
-    "@krikpulse/logger": "workspace:*",
     "@krikpulse/contracts": "workspace:*",
-    "express": "5.3.0",
-    "cors": "2.8.6",
-    "helmet": "9.0.0",
     "@krikpulse/database": "workspace:*",
+    "@krikpulse/logger": "workspace:*",
     "bcryptjs": "3.0.3",
+    "cors": "2.8.6",
+    "express": "5.3.0",
+    "helmet": "9.0.0",
     "jose": "6.3.1",
-    "redis": "6.4.0"
+    "redis": "6.4.0",
+    "ws": "8.23.4"
   },
   "devDependencies": {
-    "tsx": "4.23.16",
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.0",
-    "@types/cors": "^2.8.19"
+    "@types/ws": "8.18.2",
+    "tsx": "4.23.16"
   }
 }

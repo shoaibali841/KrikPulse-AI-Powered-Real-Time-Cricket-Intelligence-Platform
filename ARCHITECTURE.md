@@ -5,7 +5,7 @@
 Three applications share strict ESM TypeScript packages in a pnpm/Turbo workspace.
 Next serves the branded landing page and signup/login forms with in-memory sessions.
 Express exposes process liveness, PostgreSQL-backed bearer authentication and match REST APIs.
-A separate Node HTTP server owns startup/shutdown and reserves the future upgrade
+A separate Node HTTP server owns startup/shutdown and the native WebSocket upgrade
 boundary. The worker advances persistent demo cricket with signal handlers. PostgreSQL and Redis are
 local Compose services; the API uses PostgreSQL for users and Redis for auth limits.
 
@@ -17,6 +17,9 @@ flowchart LR
   API -->|Users, roles, match reads and admin advancement| DB[(PostgreSQL)]
   API -->|Authentication limits| Redis[(Redis)]
   Worker[Cricket simulator] -->|Locked atomic delivery| DB
+  Client -->|Native WebSocket| API
+  API -->|Committed Ball claims and ordered replay| DB
+  API <-->|Publication hints| Redis
   Worker -. future BullMQ jobs .-> Redis
   Worker -. future provider requests .-> AI[AI provider]
 ```
@@ -31,20 +34,21 @@ sequence allocation, delivery/state persistence and innings/cycle completion.
 It returns only committed events. Reads use consistent snapshots. The worker
 awaits each tick, retries with capped backoff, and resumes the durable head after
 restart. See [ADR-006](docs/decisions/ADR-006.md) for transaction and schema details.
-The explicit demo seed contains fictional identities only. No runtime seed,
-WebSocket fan-out, outbox, predictions or AI work is included in this phase.
+The explicit demo seed contains fictional identities only. PHASE-03 did not add
+WebSocket publication; PHASE-04 now implements it via Ball metadata and Redis.
+There is no runtime seed, prediction or AI behavior.
 
-| Unit           | Responsibility                                                                          |
-| -------------- | --------------------------------------------------------------------------------------- |
-| web            | Presentation, accessible interaction, future connection/replay state; no server secrets |
-| api            | HTTP lifecycle, authentication/authorization and validation; future match fan-out       |
-| worker         | Persistent simulator scheduling; future commentary and innings-summary jobs             |
-| cricket-engine | Pure deterministic scoring/rules; no I/O or AI                                          |
-| contracts      | Shared health, authentication, cricket state and delivery schemas                       |
-| database       | User/cricket schema, migrations, client lifecycle and locked PostgreSQL advancement     |
-| ai             | Future server-only provider abstraction with grounded inputs, timeouts and budgets      |
-| config         | Validated consumed runtime settings; no global import-time server initialization        |
-| logger         | Structured metadata logging; callers must exclude user payloads and secrets             |
+| Unit           | Responsibility                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| web            | Presentation, accessible interaction, future connection/replay state; no server secrets  |
+| api            | HTTP lifecycle, authentication/authorization, native WebSockets and reliable publication |
+| worker         | Persistent simulator scheduling; future commentary and innings-summary jobs              |
+| cricket-engine | Pure deterministic scoring/rules; no I/O or AI                                           |
+| contracts      | Shared health, authentication, cricket state and delivery schemas                        |
+| database       | User/cricket schema, migrations, client lifecycle and locked PostgreSQL advancement      |
+| ai             | Future server-only provider abstraction with grounded inputs, timeouts and budgets       |
+| config         | Validated consumed runtime settings; no global import-time server initialization         |
+| logger         | Structured metadata logging; callers must exclude user payloads and secrets              |
 
 Create `modules`, `middleware`, `websocket`, `features`, `hooks`, `stores`,
 worker `simulator/commentary/summary/jobs`, and e2e/load fixtures only as behavior
@@ -55,24 +59,31 @@ is implemented. Empty directory trees and mock working features are intentionall
 The User model is migrated for M1. [Authentication architecture](docs/authentication.md)
 documents fields, constraints, password/token policy, rate limits and provisioning.
 Team, Player, Match, MatchCycle, Innings, Over and Ball are implemented for M2/SIM.
-Prediction, chat, AI and publication-outbox models remain proposals.
+Prediction, chat and AI models remain proposals. Ball publication metadata now
+provides the durable outbox without a separate event table.
 
 See the [proposed ER diagram and constraints](docs/data-model.md). A stable match owns multiple cycles. Each cycle has innings and overs. A delivery belongs to an over and is uniquely identified by match and seq. Preserve seq across cycles. Refer to [scoring and simulator rules](docs/cricket-rules.md).
 
-## Proposed real-time strategy
+## Implemented real-time strategy
 
 A worker claiming a due tick under a match-row lock uses a database transaction to allocate a
 persistent sequence and update cricket state. Do not rely on wall clocks,
 in-memory counters or PostgreSQL sequence allocation alone for commit ordering.
-A match-row lock can serialize sequence allocation with commit. Persist an outbox
-record in the same transaction. Redis pub/sub fans committed events to API
+A match-row lock serializes sequence allocation with commit. Ball column defaults
+persist publication intent in that same transaction. Redis pub/sub hints API
 instances; PostgreSQL remains the durable truth.
 
 The demo must produce at least one delivery every three seconds. Every ball must reach all 50 deployed clients within one second. Measure every pair using the [performance protocol](docs/performance-plan.md).
 Use bounded socket buffers, disconnect slow clients safely, and apply origin checks
 and validate public read subscriptions at upgrade. Redis loss must not lose durable events.
 
-## Proposed reconnect replay
+## Reconnect replay
+
+PHASE-04 implements the equivalent shared durable catch-up path described in
+[ADR-007](docs/decisions/ADR-007.md): one ordered writer for replay and live,
+bounded shared match pages, scalar Redis hints and periodic reconciliation.
+The original subscribe/buffer strategy below explains the race this avoids;
+there is no separate unbounded per-socket live buffer in the implementation.
 
 Client sends the last applied `since` sequence. Server subscribes/buffers live events,
 captures a durable high-water mark, replays `since < seq <= highWater` in ascending
@@ -114,9 +125,11 @@ requested protocol with less abstraction but requires custom replay/backpressure
 PostgreSQL transactions simplify durable ordering; Redis reduces multi-instance
 fan-out coupling but is not a replay log. Async AI improves delivery latency but
 requires eventual UI updates and retry-safe jobs. The database package migrates only
-users and the PHASE-03 cricket models; future domain migrations follow their feature phases.
+users and cricket models, including PHASE-04 Ball publication metadata; future domain migrations follow their feature phases.
 
-See ADR-001 through ADR-006. All future strategies remain proposals; no throughput,
+See ADR-001 through [ADR-007](docs/decisions/ADR-007.md). PHASE-04 implements durable
+Ball publication, Redis distribution and shared ordered catch-up. See the measured
+[phase report](docs/phase-04-report.md). Other future strategies remain proposals; no unmeasured throughput,
 security certification or production-readiness claim is made.
 
 ## Proposed deployment and reconnect

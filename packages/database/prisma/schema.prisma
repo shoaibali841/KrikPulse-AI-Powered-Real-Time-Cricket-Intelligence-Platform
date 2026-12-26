@@ -97,13 +97,18 @@ model Over {
 }
 
 model Ball {
-  matchId    String   @db.VarChar(64)
-  match      Match    @relation(fields: [matchId], references: [id])
-  seq        BigInt
-  overId     String   @db.Uuid
-  over       Over     @relation(fields: [overId], references: [id])
-  event      Json
-  recordedAt DateTime @db.Timestamptz(3)
+  matchId         String    @db.VarChar(64)
+  match           Match     @relation(fields: [matchId], references: [id])
+  seq             BigInt
+  overId          String    @db.Uuid
+  over            Over      @relation(fields: [overId], references: [id])
+  event           Json
+  recordedAt      DateTime  @db.Timestamptz(3)
+  publishedAt     DateTime? @db.Timestamptz(3)
+  publishAttempts Int       @default(0)
+  nextPublishAt   DateTime  @default(now()) @db.Timestamptz(3)
+  leaseToken      String?   @db.Uuid
+  leaseUntil      DateTime? @db.Timestamptz(3)
 
   @@id([matchId, seq])
   @@index([overId])

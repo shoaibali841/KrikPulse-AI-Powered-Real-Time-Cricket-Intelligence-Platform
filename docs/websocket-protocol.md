@@ -1,33 +1,96 @@
-# Native WebSocket protocol (planned M3 and G1)
+﻿# Native WebSocket protocol (M3 and G1)
 
-PHASE-03 provides the durable `ballEventSchema`, JSON-safe contiguous per-match
-sequences, and full REST suffix reads. `advanceMatch` resolves only after commit.
-No WebSocket endpoint, fan-out, Redis Pub/Sub, or outbox is implemented. The
-following handshake/publication design remains future work; ball identity and
-cycle/innings/over fields are already persisted for that integration.
+Implemented by PHASE-04 using native `ws`. See [ADR-007](decisions/ADR-007.md) and
+[measured acceptance](phase-04-report.md). No Socket.IO handshake or login required.
 
-Official URL `/ws?matchId=<id>&since=<seq>`. Each delivery is JSON with `"type":"ball"` and increasing integer `seq`. Deliver every missed ball in order before live ones. Every fan of the match must receive each live ball within one second. No extra required query fields, headers or application handshake.
+## Endpoint and frames
 
-## Proposed connection and ordering
+`/ws?matchId=<id>&since=<seq>` on the API HTTP server. For the current local API
+port: `ws://localhost:4000/ws?matchId=demo&since=0`; repository default is 4000.
+Use WSS behind an upgrade-capable HTTPS proxy in production.
 
-Use the existing HTTP upgrade boundary with ws and WSS in deployment. Validate W in [contracts](api-contract.md), subscribe only to matchId, limit connections and frame sizes. Keep writes on authenticated HTTP. Proposed ball fields are matchId, cycleId, innings, over, legal, runs, extras, wicket, scoreAfter and recordedAt alongside type and seq. Keep personal data out. Use positive contiguous per-match sequences starting at one, zero as initial cursor. Guard JS safe integer range. Preserve seq across reconnects, restarts and cycles.
+matchId is required and must match `[a-zA-Z0-9_-]{1,64}`. since defaults to zero;
+when supplied it must be canonical decimal digits, 0 through JS MAX_SAFE_INTEGER,
+and no greater than the committed match head. Duplicate/unknown query keys,
+URL tokens, extra subprotocols and fragments are rejected. Browser Origin must
+exactly equal WEB_ORIGIN; native clients without Origin are allowed.
 
-1. Load a score snapshot with its exact lastSeq or start empty at zero. Persist client state and applied cursor together. On failure reconnect with bounded jittered backoff from that cursor.
-2. Register a bounded per-socket live buffer **before** reading a committed PostgreSQL high-water mark H. Confirm hub subscription first or use database polling during Redis failure.
-3. Stream ordered database pages where since < seq <= H. Advance only on the next contiguous event. Discard buffered duplicates through H. Concurrent commits above H stay buffered.
-4. Drain in sequence. On a gap, hold higher frames and read missing rows from PostgreSQL. Recheck durable head. In one synchronous dispatcher turn switch an empty buffer to live mode. Use the same serialized writer throughout. Never allow new frames to overtake queued replay.
-5. Client drops already applied seq, pauses on gaps and repairs via D or reconnect. Persist only after application. Delivery can repeat across connections. Require one application per seq. Do not prune required replay history.
+Each message is the existing flat `ballEventSchema`: `type: "ball"`, `seq` at
+the root, match/cycle/innings/over IDs, innings, over, ballInOver, physicalDelivery,
+participants, outcome, legal, batRuns, runs, extras, wicket, scoreAfter,
+firstOfOver, overComplete, inningsComplete and recordedAt. This is the actual
+persisted JSON, with schema and row identity validation; there is no new envelope.
+See the [report](phase-04-report.md#actual-frame) for a captured complete frame.
 
-## Failure handling and scale
+## Rejections and close behavior
 
-Commit ball and outbox together. Retry publishing after crashes. Both API instances subscribe to Redis pub/sub by match and distribute locally. Redis pub/sub is not durable storage. Deduplicate retries and periodically compare each hub cursor with the PostgreSQL head even without notifications. Refill gaps in order, including after Redis recovery. Poll per active match during outage and measure latency impact. On database failure stop advancing, show stale status and resume from durable data.
+Before upgrade, errors have JSON `{error:{code}}` and Connection: close. They are
+transport rejections, separate from the unchanged Express request-ID error shape.
 
-Use configurable ping/pong deadlines, queue byte and age limits, and socket bufferedAmount. On overflow close for retry (proposed 1013), never silently skip a delivery. On close, timeout or shutdown cancel queries/timers, release buffers, remove listeners and unsubscribe when the last fan leaves. Bound concurrent replay work and isolate slow sockets.
+| Status | Codes                                                                |
+| ------ | -------------------------------------------------------------------- |
+| 400    | INVALID_QUERY, INVALID_CURSOR (ahead), UNSUPPORTED_PROTOCOL          |
+| 403    | ORIGIN_FORBIDDEN                                                     |
+| 404    | NOT_FOUND (path), MATCH_NOT_FOUND                                    |
+| 429    | UPGRADE_LIMIT                                                        |
+| 503    | CONNECTION_LIMIT, UPGRADE_TIMEOUT, STREAM_UNAVAILABLE, SHUTTING_DOWN |
 
-## Optional proposed notifications
+After 101, incoming application messages close with 1008 (read-only); oversized
+frames close with 1009. Slow outgoing consumers receive 1013, server shutdown 1001. Close grace expiration or missing heartbeat pong terminates TCP, which can
+appear as 1006 to clients. ws validates native frames. Compression is disabled.
 
-- `chat` carries matchId, messageId, author display name, text and timestamp only after approval and commit.
-- `commentary` carries matchId, ballSeq, version, source and text. Attach by ball identity even if late.
-- `leaderboard` carries matchId, cycleId, version and entries after settlement.
+## Ordering and recovery
 
-Keep these independent of ball seq. Deduplicate by ID/version. Refresh standings via R and rehydrate chat and commentary from persisted snapshots on reconnect (snapshot extensions still to design). Defer supplemental frames while replaying. Test handoff races and outages per [performance plan](performance-plan.md).
+Each socket stores its last enqueued sequence. The dispatcher reads bounded
+persisted pages, sends only the next contiguous event, and shares pages among
+fans of the same match. Replay and live use one serialized durable catch-up path;
+they cannot race two independent writers. A bounded match cache and scalar Redis
+high-water hint replace an unbounded live notification queue. Missed and repeated
+Redis hints are harmless: each active match is reconciled against PostgreSQL at
+the configured interval. No aggressive per-fan polling is introduced.
+
+Retain application state and last successfully applied seq together. Reconnect
+with that cursor using capped jittered backoff. A socket send is not a client
+acknowledgement. Deduplicate across connections; apply only N+1, reconnect or use
+the full REST suffix on a gap. Sequences never reset across innings/cycles/restarts.
+For example since=100 yields 101 onward, in order. No exactly-once network claim.
+
+## Configuration
+
+Defaults are safe local starting points, not measured production capacity.
+All are centrally validated; .env.example documents names. Both APIs must share
+WS_CHANNEL, database and Redis. Secrets never enter this protocol.
+
+| Setting                 | Default         | Valid bounds/meaning                                 |
+| ----------------------- | --------------- | ---------------------------------------------------- |
+| WS_CHANNEL              | krikpulse:balls | krikpulse: prefix; 1–100 suffix letters/digits/:/_/- |
+| WS_MAX_CONNECTIONS      | 1000            | 1–100000, includes pending upgrades                  |
+| WS_UPGRADES_PER_SECOND  | 100             | 1–10000, per-process fixed window                    |
+| WS_MAX_PAYLOAD_BYTES    | 1024            | 128–65536                                            |
+| WS_MAX_BUFFERED_BYTES   | 65536           | 4096–1048576, includes next frame                    |
+| WS_REPLAY_BATCH         | 100             | 1–500                                                |
+| WS_REPLAY_BUFFER_EVENTS | 200             | 1–2000; at least batch size                          |
+| WS_RECONCILE_MS         | 250             | 50–10000; outage delivery fallback                   |
+| WS_HEARTBEAT_MS         | 15000           | 100–60000; missing pong at next sweep terminates     |
+| WS_CLOSE_TIMEOUT_MS     | 1000            | positive timer-safe integer                          |
+| WS_UPGRADE_TIMEOUT_MS   | 5000            | positive timer-safe integer                          |
+| WS_METRICS_MS           | 30000           | 1000–3600000                                         |
+| PUB_BATCH               | 50              | 1–500; bounded concurrent publications               |
+| PUB_POLL_MS             | 100             | 25–10000                                             |
+| PUB_LEASE_MS            | 15000           | 100–600000; greater than command timeout             |
+| PUB_COMMAND_TIMEOUT_MS  | 3000            | positive timer-safe integer                          |
+| PUB_RETRY_BASE_MS       | 250             | 50–30000                                             |
+| PUB_RETRY_MAX_MS        | 5000            | 50–60000; at least base                              |
+
+Redis connection/idle timeout uses REDIS_TIMEOUT_MS (default 5000); pings use half
+that interval. Command queue capacity is PUB_BATCH+2. Retry delays use half-to-full
+capped exponential jitter. API_SHUTDOWN_TIMEOUT_MS is the outer process deadline;
+deployment must budget it above configured close/query/publication durations.
+
+Operational metrics are logs, never a public endpoint: active fans/matches,
+publication acknowledgements/retries/backlog, Redis readiness, replay deliveries,
+duplicate hints, reconciled rows above the last hint (`repaired`, including replay),
+slow closes, total frames and recordedAt latency sum/max. Latency here includes
+historical replay and is not a live-performance histogram. The acceptance harness
+measures steady-state distributions separately. Health remains exactly
+`{"status":"ok"}`. Chat, commentary and leaderboard frames are not implemented.

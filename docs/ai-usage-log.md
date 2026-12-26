@@ -1,5 +1,69 @@
 # AI usage log
 
+## GIT-04 human transport acceptance and pre-commit preparation
+
+The human confirmed API startup on 4000, both Redis clients ready, isolated worker
+startup, contiguous simulator sequences 352–376 with maximum recordedAt interval
+2.137 seconds, HTTP 200 responses and actual persisted native WebSocket events.
+Sequence 383 ended an innings at 161/6 after 20 overs; 384 began the next at 4/0
+after 0.1 overs. After a previous connection reached 414, an intentional reconnect
+from since=385 returned all 41 sequences 386–426 with no observed gaps, duplicates
+or ordering errors; every reconnect assertion passed.
+
+OpenAI Codex recorded this supplied human evidence and updated report/traceability.
+Only lightweight Git inventory, redacted secret/artifact/link scan, documentation
+formatting, whitespace and process-cleanup checks were performed. Prior successful
+automated tests, builds and load evidence were reused. No human accessibility,
+invalid-upgrade rejection, deployment or hosted CI result is claimed. No runtime
+source, data or environment secrets were changed; no staging, commit, push or
+PHASE-05 work occurred. Recommendation: GO for commit, awaiting human approval.
+
+## PHASE-04 implementation and verification — 2026-12-26
+
+OpenAI Codex implemented the authorized native WebSocket and Redis backend after
+Docker recovery, preserving the prior phases. Work includes Ball publication
+tracking with an additive migration, leased retries, shared ordered replay,
+resource limits, dedicated Redis clients and failure recovery. Real PostgreSQL,
+Redis and native clients were used. No AI runtime/provider features were added.
+
+The full suite passed 145 tests (126 existing plus 19 realtime cases). The final
+60.014-second load run used 50 clients across two independent API processes and
+delivered all 1,450 frames from 29 committed balls, with no gaps, duplicates,
+ordering errors or unexpected disconnects. Maximum recordedAt latency was 149 ms;
+recordedAt is not an exact commit timestamp. Reconnect and API restart recovered
+the complete suffix. Real test-owned Redis disconnect/blackhole recovery passed.
+See [the final report](phase-04-report.md) and [captured evidence](evidence/phase-04-load.json).
+
+Normal database migration followed isolated validation; before/after fingerprints
+confirmed existing cricket records were preserved. Environment secrets, Git index,
+history and unrelated processes/data were not changed. Only owned fixtures were
+cleaned up. An approval-review usage limit interrupted final inspection; following
+the user's continuation request, the remaining checks resumed normally.
+
+This is AI-assisted implementation and automated local verification, not human
+acceptance. PHASE-04 hosted CI, keyboard accessibility and Linux signal/deployment
+verification remain outstanding. CI-03 success remains supplied human-confirmed
+screenshot evidence, not an independently fetched workflow. No stage/commit/push
+or next-phase work was performed. The historical preflight entry below records
+the earlier blocker; its status is superseded by the completed phase report.
+
+## PHASE-04 preflight — 2026-12-24
+
+Codex read the repository policy and the authorized real-time/Redis brief, confirmed
+clean main at a9e45df and inspected the initial runtime/schema boundaries. The user
+confirms CI-03 for a9e45df passed with screenshot evidence; this is supplied human
+evidence, not an independently fetched workflow result. Prior phase evidence is
+preserved.
+
+Infrastructure preflight failed: Docker's Linux engine returned HTTP 500 for both
+container listing and server version; PostgreSQL/Redis ports 5433/6380 were not
+reachable. Migration status failed with a Prisma schema-engine error. C/D/E free
+space was 13.41/43.89/80.68 GiB. See [the preflight report](phase-04-report.md).
+No WebSocket implementation, installation, migration, data write or service restart
+was attempted. Only this log and the preflight report changed. No tests, load
+measurements or PHASE-04 success are claimed. No staging, commit, push or history
+change occurred. Implementation awaits infrastructure recovery.
+
 ## Phase naming standardization and REVIEW-03C — 2026-12-23
 
 Codex renamed development milestone identifiers to PHASE-XX, including future

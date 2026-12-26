@@ -74,3 +74,18 @@ Migration `202612230002_cricket` adds only these tables, indexes and checks.
 `202612230001_auth` is unchanged. Apply with `pnpm db:deploy`; provision demo
 metadata explicitly with `pnpm demo:provision`. Never reset or force db push.
 Transactions and snapshot semantics are explained in [ADR-006](decisions/ADR-006.md).
+
+## PHASE-04 publication metadata
+
+Additive migration `202612260001_ball_publication` extends Ball with publishedAt,
+publishAttempts (nonnegative), nextPublishAt, leaseToken and leaseUntil (both null
+or both present). The partial pending index supports bounded due claims; the
+composite primary key is still the publication/delivery identity. Existing events,
+scores, results, sequence values and old migrations are unchanged. Existing rows
+become pending, then drain without changing their event payloads.
+
+Ball itself is the durable outbox. Transaction defaults guarantee intent creation
+with scoring. `SKIP LOCKED`, expiring claims and UUID fencing support concurrent
+publishers; a retry can duplicate a Redis hint, never a per-connection application
+delivery. Retain required Ball history and fixed publication metadata; no automatic
+record deletion or separate permanent outbox payload. See [ADR-007](decisions/ADR-007.md).

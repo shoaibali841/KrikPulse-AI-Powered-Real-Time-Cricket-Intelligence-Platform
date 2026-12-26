@@ -21,7 +21,7 @@ References:
 
 Manifest ranges are resolved by the lockfile; pnpm-lock.yaml pins the
 complete graph. See foundation-report.md for installed versions and actual checks.
-Native ws, BullMQ and AI SDKs remain deferred. PostgreSQL 17.7 Alpine and
+BullMQ and AI SDKs remain deferred. PostgreSQL 17.7 Alpine and
 Redis 7.4.7 Alpine use explicit tags, local bindings and persistent volumes;
 deployment hardening and image maintenance remain ongoing responsibilities.
 
@@ -38,3 +38,10 @@ mysql2 to 3.25.0. Both production and full audits then reported no known
 vulnerabilities. This updates, rather than erases, the historical foundation report.
 Prisma validation, generation, migrations and tests were rerun with these overrides.
 Review/remove them when an approved Prisma update includes patched dependencies.
+
+PHASE-04 pins `ws` 8.23.4 in the API and root test tooling, and `@types/ws` 8.18.2
+as development declarations. Registry versions were checked before installation.
+Existing Redis 6.4.0, Prisma, Zod, Vitest and logger are reused; no broker or Socket.IO
+was added. Frozen installation and full/production pnpm audits were executed
+locally with no known vulnerabilities. Existing narrowly scoped Prisma overrides
+remain unchanged; this is a point-in-time audit, not a future security guarantee.

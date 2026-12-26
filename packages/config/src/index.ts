@@ -56,6 +56,48 @@ export function loadRootEnv() {
 }
 export type ApiEnv = ReturnType<typeof parseApiEnv>;
 
+const realtime = common
+  .extend({
+    WS_CHANNEL: z
+      .string()
+      .regex(/^krikpulse:[a-zA-Z0-9:_-]{1,100}$/)
+      .default('krikpulse:balls'),
+    WS_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(100000).default(1000),
+    WS_UPGRADES_PER_SECOND: z.coerce.number().int().min(1).max(10000).default(100),
+    WS_MAX_PAYLOAD_BYTES: z.coerce.number().int().min(128).max(65536).default(1024),
+    WS_MAX_BUFFERED_BYTES: z.coerce.number().int().min(4096).max(1048576).default(65536),
+    WS_REPLAY_BATCH: z.coerce.number().int().min(1).max(500).default(100),
+    WS_REPLAY_BUFFER_EVENTS: z.coerce.number().int().min(1).max(2000).default(200),
+    WS_RECONCILE_MS: z.coerce.number().int().min(50).max(10000).default(250),
+    WS_HEARTBEAT_MS: z.coerce.number().int().min(100).max(60000).default(15000),
+    WS_CLOSE_TIMEOUT_MS: timeout.default(1000),
+    WS_UPGRADE_TIMEOUT_MS: timeout.default(5000),
+    WS_METRICS_MS: z.coerce.number().int().min(1000).max(3600000).default(30000),
+    PUB_BATCH: z.coerce.number().int().min(1).max(500).default(50),
+    PUB_POLL_MS: z.coerce.number().int().min(25).max(10000).default(100),
+    PUB_LEASE_MS: z.coerce.number().int().min(100).max(600000).default(15000),
+    PUB_COMMAND_TIMEOUT_MS: timeout.default(3000),
+    PUB_RETRY_BASE_MS: z.coerce.number().int().min(50).max(30000).default(250),
+    PUB_RETRY_MAX_MS: z.coerce.number().int().min(50).max(60000).default(5000),
+  })
+  .refine(
+    (env) =>
+      env.PUB_RETRY_MAX_MS >= env.PUB_RETRY_BASE_MS &&
+      env.PUB_LEASE_MS > env.PUB_COMMAND_TIMEOUT_MS &&
+      env.WS_REPLAY_BUFFER_EVENTS >= env.WS_REPLAY_BATCH,
+    { message: 'Invalid realtime bounds' },
+  );
+export function parseRealtimeEnv(input: Record<string, string | undefined>) {
+  const result = realtime.safeParse(input);
+  if (!result.success)
+    throw new Error(
+      'Invalid realtime configuration: ' +
+        result.error.issues.map((issue) => issue.path.join('.')).join(', '),
+    );
+  return result.data;
+}
+export type RealtimeEnv = ReturnType<typeof parseRealtimeEnv>;
+
 const databaseUrl = z
   .url()
   .refine((value) => ['postgres:', 'postgresql:'].includes(new URL(value).protocol));

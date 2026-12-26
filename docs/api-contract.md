@@ -1,6 +1,6 @@
 # Krikbuzz Live contract register
 
-H, S, L, M, D and X are implemented. `GET /api/auth/me` adds a protected current-user lookup
+H, S, L, M, D, W and X are implemented. `GET /api/auth/me` adds a protected current-user lookup
 returning `{id,email,name,role}`. See [authentication](authentication.md) for validation,
 status codes, JWT policy and limits. Keys are internal references. The official
 columns preserve the supplied contract. A dash means unspecified. Use

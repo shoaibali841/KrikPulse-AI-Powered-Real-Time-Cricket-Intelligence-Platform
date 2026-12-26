@@ -1,5 +1,11 @@
 # Proposed implementation gates
 
+Progress update, PHASE-04: the approved brief brings native hub and Redis G1
+backend distribution into this phase. Local two-instance acceptance is recorded
+in [the report](phase-04-report.md). PHASE-08 still owns deployment-scale validation
+and optional features. PHASE-04 does not implement the full match-centre frontend.
+The gate table below is the historical planning sequence, not an execution claim.
+
 Only planning is approved here. Each phase below requires the preceding foundation and its listed inputs. Use [test cases](test-strategy.md) and the [contract register](api-contract.md). Prefer mandatory work before G2, G1 and bonuses. Track real progress across five distinct eligible days starting with reviewed foundation work. Confirm eligible dates immediately. Never fabricate or backdate commits. Keep each proposed subject tied to actual reviewed changes.
 
 | Phase and scope                            | Dependencies and deliverables                                                                                                     | Exit tests                                                           | Manual check and risk control                                                                     | Proposed commit                                           |

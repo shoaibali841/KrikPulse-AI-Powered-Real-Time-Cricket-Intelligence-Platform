@@ -20,27 +20,27 @@ KrikPulse is the product. Source of official wording and points is the participa
 | B3  | Voice Ask the match.                                                                                                                                                                                                                                                          |
 | SIM | A self-built ball simulator driving an always-live demo match with ID "demo", at least one ball every 3 seconds, looping forever.                                                                                                                                             |
 
-B1-B3, SIM, H and SUB are internal identifiers. M1-M7, SIM, H and submission conditions are mandatory. G1/G2 are good to have. B1-B3 are optional bonuses. Phase numbers mean CODEX phases. All product rows also depend on 07 for UI and 09 for deployed verification.
+B1-B3, SIM, H and SUB are internal identifiers. M1-M7, SIM, H and submission conditions are mandatory. G1/G2 are good to have. B1-B3 are optional bonuses. Phase numbers use the PHASE-XX convention. All product rows also depend on 07 for UI and 09 for deployed verification.
 
 ## Engineering ownership and acceptance
 
-| ID  | Phase and owner            | Contract and data dependencies                        | Acceptance evidence                                                                      | Risk or decision needed                                   | Current status                                 |
-| --- | -------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
-| H   | 01 API/contracts           | H, process only                                       | Exact 200 JSON                                                                           | Liveness alone cannot prove readiness                     | Implemented locally                            |
-| M1  | 02 API/database            | S L X, users and bearer identity                      | Automated auth/RBAC including X and human browser auth flows                             | Keyboard verification and deployment concerns remain      | Implemented and locally verified               |
-| SIM | 03 worker/database         | M D X, teams, players, cycles, M1                     | Persisted cadence window, restart and concurrent producers                               | Hosted uptime and failure recovery                        | Implemented; local evidence in PHASE-03 report |
-| M2  | 03 engine/worker/API       | M D W, SIM ordered balls                              | Automated engine/persistence checks and GIT-03 human scoring, transitions and restart    | Supported subset; match UI and W deferred                 | Locally verified (backend scope); UI deferred  |
-| M3  | 04 API/web                 | W D, M2 cursor and durable rows                       | All 50 deployed clients meet deadline and recover exact ordered suffix                   | Buffer overflow, clock error                              | HTTP boundary only                             |
-| M4  | 05 API/worker/database     | P R W, M1-M3 fan, over, settlement                    | One accepted pick before lock, one award, correct live totals                            | Meaning of next, incomplete overs, transitions and resets | Planned                                        |
-| M5  | 06 API/ai                  | C W, M1 M3, approved chat and shared limiter          | Sixth blocked, abuse 422, only approved text reaches same match                          | Limit scope and provider failure                          | Planned                                        |
-| M6  | 06 worker/API/ai           | Q W, M2 M3 delivery and batter facts                  | Every ball has one grounded AI line, independent live path, correct answers or refusal   | Model budget, injection, missing facts                    | Reserved AI only                               |
-| M7  | 07 web                     | H S L M D W P R C Q X, M1-M6 states                   | Mobile score, feed, picks, ranking, chat and Ask usable with keyboard and assistive tech | Focus and announcement overload                           | Landing page only                              |
-| G1  | 08 API                     | W D, M3 hubs and Redis                                | Two hubs see identical sequences after repair                                            | Pub/sub loss                                              | Local Redis configuration only                 |
-| G2  | 06 worker/ai               | M6 final innings snapshot, proposed M detail          | Exactly three verified highlights once per finished innings                              | Sparse innings                                            | Planned                                        |
-| B1  | 08 web/worker              | M2 wicket and consent, proposed subscription API      | One alert per wicket for subscribed devices                                              | Permission or unsupported browser                         | Planned                                        |
-| B2  | 08 web                     | M D W, M7 last snapshot                               | Offline reload shows dated score and reconnect catches up                                | Stale cache                                               | Planned                                        |
-| B3  | 08 web                     | Q, M6 speech transcript                               | Spoken request follows same grounding and refusal rules                                  | Consent, recognition errors                               | Planned                                        |
-| SUB | 01B through 09 participant | H W and all deployed routes, Git and hosting evidence | [All submission conditions](submission-checklist.md) verified by human                   | Locked links, eligible dates, uptime                      | Open; PHASE-03 commit approval pending         |
+| ID  | Phase and owner            | Contract and data dependencies                        | Acceptance evidence                                                                      | Risk or decision needed                                   | Current status                                              |
+| --- | -------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
+| H   | 01 API/contracts           | H, process only                                       | Exact 200 JSON                                                                           | Liveness alone cannot prove readiness                     | Implemented locally                                         |
+| M1  | 02 API/database            | S L X, users and bearer identity                      | Automated auth/RBAC including X and human browser auth flows                             | Keyboard verification and deployment concerns remain      | Implemented and locally verified                            |
+| SIM | 03 worker/database         | M D X, teams, players, cycles, M1                     | Persisted cadence window, restart and concurrent producers                               | Hosted uptime and failure recovery                        | Implemented; local evidence in PHASE-03 report              |
+| M2  | 03 engine/worker/API       | M D W, SIM ordered balls                              | Automated engine/persistence checks and GIT-03 human scoring, transitions and restart    | Supported subset; match UI and W deferred                 | Locally verified (backend scope); UI deferred               |
+| M3  | 04 API/web                 | W D, M2 cursor and durable rows                       | Local 50-client/two-process measurement and ordered replay; deployed test pending        | Buffer overflow, clock error                              | Locally verified; GIT-04 human transport passed             |
+| M4  | 05 API/worker/database     | P R W, M1-M3 fan, over, settlement                    | One accepted pick before lock, one award, correct live totals                            | Meaning of next, incomplete overs, transitions and resets | Planned                                                     |
+| M5  | 06 API/ai                  | C W, M1 M3, approved chat and shared limiter          | Sixth blocked, abuse 422, only approved text reaches same match                          | Limit scope and provider failure                          | Planned                                                     |
+| M6  | 06 worker/API/ai           | Q W, M2 M3 delivery and batter facts                  | Every ball has one grounded AI line, independent live path, correct answers or refusal   | Model budget, injection, missing facts                    | Reserved AI only                                            |
+| M7  | 07 web                     | H S L M D W P R C Q X, M1-M6 states                   | Mobile score, feed, picks, ranking, chat and Ask usable with keyboard and assistive tech | Focus and announcement overload                           | Landing page only                                           |
+| G1  | 04 API; 08 deployment      | W D, M3 hubs and Redis                                | Two independent local hubs, actual Redis hints, identical sequences and recovery         | Pub/sub loss                                              | Backend implemented; local verification, deployment pending |
+| G2  | 06 worker/ai               | M6 final innings snapshot, proposed M detail          | Exactly three verified highlights once per finished innings                              | Sparse innings                                            | Planned                                                     |
+| B1  | 08 web/worker              | M2 wicket and consent, proposed subscription API      | One alert per wicket for subscribed devices                                              | Permission or unsupported browser                         | Planned                                                     |
+| B2  | 08 web                     | M D W, M7 last snapshot                               | Offline reload shows dated score and reconnect catches up                                | Stale cache                                               | Planned                                                     |
+| B3  | 08 web                     | Q, M6 speech transcript                               | Spoken request follows same grounding and refusal rules                                  | Consent, recognition errors                               | Planned                                                     |
+| SUB | 01B through 09 participant | H W and all deployed routes, Git and hosting evidence | [All submission conditions](submission-checklist.md) verified by human                   | Locked links, eligible dates, uptime                      | Open; PHASE-03 commit approval pending                      |
 
 ### GIT-02 authentication evidence
 
@@ -60,10 +60,12 @@ marked complete. See [the updated phase report](phase-02-report.md).
 
 The user supplied successful hosted GitHub Actions results: foundation `b6b99c8`
 in 58 seconds and authentication `f98a214` in 1 minute 27 seconds. These are
-user-reported hosted results, not a PHASE-03 CI run. PHASE-03 is uncommitted;
-hosted CI remains unverified and Git approval is pending. Admin route X now
-has real PostgreSQL authorization/concurrency integration coverage. No M3/M4
-or subsequent feature acceptance is implied.
+user-reported hosted results. CI-03 for a9e45df is now human-confirmed screenshot
+evidence from the PHASE-04 brief, not an independently fetched workflow result.
+Admin route X has real PostgreSQL authorization/concurrency integration coverage.
+PHASE-04 adds M3/G1 backend evidence in [its report](phase-04-report.md); hosted
+PHASE-04 CI remains pending; GIT-04 human transport verification passed as recorded
+below. M4 and later features remain planned.
 
 ### GIT-03 local acceptance evidence
 
@@ -84,11 +86,28 @@ processes or listeners on 3100/4100; idle test shells and their launcher remaine
 This is not graceful shutdown evidence. Historical 126-test, typecheck, build and
 cadence results were not rerun for documentation-only changes.
 
-Match scoreboard UI and M3 onward remain unimplemented; no full competition or
-production acceptance is implied. Keyboard accessibility, hosted PHASE-03 CI and
+At GIT-03, M3 onward was unimplemented. PHASE-04 now implements the M3/G1 backend;
+the match scoreboard UI and M4 onward remain future work. No full competition or
+production acceptance is implied. Keyboard accessibility, hosted PHASE-04 CI and
 deployment concerns remain open. See [GIT-03 audit](phase-03-report.md#28-git-03-acceptance-and-precommit-audit).
 
 ## Official evaluation
+
+### GIT-04 local transport acceptance
+
+M3 is locally verified by automated load/recovery checks and human transport
+verification. G1 retains its automated two-process Redis evidence; the human also
+observed both Redis clients ready, but no new human two-instance load test is claimed.
+The human confirmed API port 4000, isolated worker startup, HTTP 200 responses,
+actual persisted WebSocket events and contiguous sequences 352–376 with maximum
+recordedAt interval 2.137 seconds. Sequence 383 ended an innings at 161/6 after
+20 overs; 384 began the next at 4/0 after 0.1 overs. After reaching 414, intentionally
+reconnecting from since=385 yielded all 41 sequences 386–426 in order, with zero
+observed gaps/duplicates and all assertions passing. See [GIT-04 evidence](phase-04-report.md#git-04-human-acceptance-and-pre-commit-preparation).
+
+This does not establish human accessibility or invalid-upgrade testing, deployed
+acceptance or hosted PHASE-04 CI. M7 remains incomplete; future milestones remain
+unimplemented. GO for the PHASE-04 commit, with those limitations retained.
 
 | Category                    | Points | Evidence                                                                   |
 | --------------------------- | -----: | -------------------------------------------------------------------------- |

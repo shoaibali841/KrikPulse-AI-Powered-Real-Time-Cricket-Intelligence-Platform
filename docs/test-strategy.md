@@ -1,5 +1,27 @@
 # Evidence plan
 
+## PHASE-04 executed coverage
+
+The 126 existing tests are preserved. Native ws integration adds validation,
+two hubs, replay during writes, ordered reconnect, notification deduplication,
+match isolation, missing-hint reconciliation, frame/message limits, connection
+limits, missing pong cleanup, backpressure and healthy-peer isolation. Publication
+tests verify default intent, rollback, competing claims, expired-lease fencing,
+retry and recovery. A test-owned TCP proxy drops/blackholes only the new hub's
+Redis connections; PostgreSQL scoring continues and pending rows drain after
+automatic reconnect. Shared Redis is never stopped or flushed.
+
+Run `pnpm test:prepare` and `pnpm test` against the existing explicitly isolated
+database. CI already provides real PostgreSQL/Redis; no service change is needed.
+Run `pnpm realtime:verify` separately, without concurrent tests/publishers using
+different channels on that same database. It starts two independent API processes,
+25 native clients on each, and the real simulator loop at its unchanged two-second
+cadence for 60 seconds. It captures actual delivery/order/latency/cadence metrics,
+Redis subscriber counters, reconnect and process restart; child shutdown uses IPC.
+Unique fixture cleanup is limited to owned test records. The normal DATABASE_URL
+and environment files are preserved. No full UI, hosted CI or Linux signal proof
+is inferred. See [measurements and limitations](phase-04-report.md).
+
 Historical PHASE-01A evidence only. Vitest and Supertest passed 26 cases across tests/contract/config.test.ts (16), tests/contract/health.test.ts (4) and tests/integration/api.test.ts (6). These cover environment boundaries, strict H response, errors, limits, CORS, headers, IDs and safe logging. No business feature, deployed load or future test result is claimed.
 
 ## Planned acceptance matrix
