@@ -20,7 +20,9 @@ try {
   const authConfig = parseAuthEnv(process.env);
   const realtimeConfig = parseRealtimeEnv(process.env);
   const aiConfig = parseAiEnv(process.env);
-  const provider = createGeminiProvider(aiConfig);
+  const provider = createGeminiProvider(aiConfig, fetch, (reason) =>
+    logger.error('ai.request.unavailable', { reason }),
+  );
   const socialLimiter = createSocialLimiter(authConfig, aiConfig, () =>
     logger.error('social.redis.unavailable'),
   );

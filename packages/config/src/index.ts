@@ -219,21 +219,31 @@ export function parseSimulatorEnv(input: Record<string, string | undefined>) {
 }
 export type SimulatorEnv = ReturnType<typeof parseSimulatorEnv>;
 
+const modelId = z
+  .string()
+  .regex(/^[a-zA-Z0-9._-]*$/)
+  .max(100)
+  .default('');
 const ai = z
   .object({
     AI_PROVIDER: z.literal('gemini').default('gemini'),
     GEMINI_API_KEY: z.string().max(512).default(''),
-    GEMINI_MODEL: z
-      .string()
-      .regex(/^[a-zA-Z0-9._-]*$/)
-      .max(100)
-      .default(''),
+    GEMINI_MODEL: modelId,
+    GEMINI_INTERACTIVE_MODEL: modelId,
+    GEMINI_COMMENTARY_MODEL: modelId,
+    COMMENTARY_AI_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(3000),
     AI_RETRIES: z.coerce.number().int().min(0).max(2).default(1),
     AI_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),
     AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(64).max(2048).default(256),
     AI_RESPONSE_BYTES: z.coerce.number().int().min(1024).max(65536).default(16384),
     AI_RETRY_BASE_MS: z.coerce.number().int().min(50).max(5000).default(250),
+    AI_QUOTA_COOLDOWN_MS: z.coerce.number().int().min(60000).max(86400000).default(86400000),
+    COMMENTARY_FALLBACK_BATCH: z.coerce.number().int().min(1).max(100).default(20),
+    COMMENTARY_FALLBACK_POLL_MS: z.coerce.number().int().min(100).max(60000).default(250),
     COMMENTARY_POLL_MS: z.coerce.number().int().min(100).max(60000).default(1000),
     COMMENTARY_LEASE_MS: z.coerce.number().int().min(1000).max(300000).default(30000),
     COMMENTARY_RETRY_MAX_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),

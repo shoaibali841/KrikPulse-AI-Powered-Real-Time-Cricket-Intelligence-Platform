@@ -156,6 +156,71 @@ export interface CommentaryClaim {
   commentaryLease: string;
   commentaryAttempts: number;
 }
+
+// Separate from AI leases: a provider call must never hold up initial fallback.
+// Match locking serializes this writer with enrichment and supplemental cursors.
+export async function publishCommentaryFallbacks(
+  db: PrismaClient,
+  batch: number,
+  matchId?: string,
+) {
+  const candidates = await db.$queryRaw<Array<{ matchId: string; seq: bigint }>>`
+    SELECT b."matchId", b.seq FROM "Ball" b
+    WHERE (${matchId ?? null}::text IS NULL OR b."matchId"=${matchId ?? null})
+    AND NOT EXISTS (SELECT 1 FROM "Commentary" c WHERE c."matchId"=b."matchId" AND c."ballSeq"=b.seq)
+    ORDER BY b."recordedAt" DESC, b."matchId", b.seq DESC LIMIT ${batch}`;
+  for (const id of new Set(candidates.map((row) => row.matchId))) {
+    await db.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM "Match" WHERE id=${id} FOR UPDATE SKIP LOCKED`;
+      if (!locked.length) return;
+      const sequences = candidates.filter((row) => row.matchId === id).map((row) => row.seq);
+      // Recheck after acquiring the lock: another fallback or AI writer may have won.
+      const missing = await tx.$queryRaw<
+        Array<{ seq: bigint; event: Prisma.JsonValue; now: Date }>
+      >`
+        SELECT b.seq,b.event,clock_timestamp() AS now FROM "Ball" b
+        WHERE b."matchId"=${id} AND b.seq IN (${Prisma.join(sequences)})
+        AND NOT EXISTS (SELECT 1 FROM "Commentary" c WHERE c."matchId"=b."matchId" AND c."ballSeq"=b.seq)
+        ORDER BY b.seq`;
+      if (!missing.length) return;
+      const records = missing.map((row) => {
+        const facts = deliveryFacts(row.event);
+        return {
+          matchId: id,
+          ballSeq: row.seq,
+          text: facts.delivery! + ' ' + facts.score!,
+          source: 'fallback',
+          updatedAt: row.now,
+        };
+      });
+      await tx.commentary.createMany({ data: records });
+      const head = await tx.match.update({
+        where: { id },
+        data: { lastUpdateSeq: { increment: records.length } },
+        select: { lastUpdateSeq: true },
+      });
+      await tx.matchUpdate.createMany({
+        data: records.map((record, i) => ({
+          matchId: id,
+          seq: head.lastUpdateSeq - BigInt(records.length - 1 - i),
+          event: JSON.parse(
+            JSON.stringify(
+              supplementalEventSchema.parse({
+                type: 'commentary',
+                commentary: {
+                  ...record,
+                  ballSeq: Number(record.ballSeq),
+                  updatedAt: record.updatedAt.toISOString(),
+                },
+              }),
+            ),
+          ) as Prisma.InputJsonValue,
+        })),
+      });
+    });
+  }
+}
 export function claimCommentary(
   db: PrismaClient,
   batch: number,
@@ -167,7 +232,7 @@ export function claimCommentary(
     SELECT "matchId",seq FROM "Ball" WHERE NOT "commentaryDone" AND "commentaryNextAt"<=clock_timestamp()
     AND (${matchId ?? null}::text IS NULL OR "matchId"=${matchId ?? null})
     AND ("commentaryLeaseUntil" IS NULL OR "commentaryLeaseUntil"<=clock_timestamp())
-    ORDER BY "commentaryNextAt","matchId",seq FOR UPDATE SKIP LOCKED LIMIT ${batch}
+    ORDER BY "recordedAt" DESC,"matchId",seq DESC FOR UPDATE SKIP LOCKED LIMIT ${batch}
   ) UPDATE "Ball" b SET "commentaryLease"=${token}::uuid,
     "commentaryLeaseUntil"=clock_timestamp()+${leaseMs}*interval '1 millisecond',
     "commentaryAttempts"=LEAST(b."commentaryAttempts",2147483646)+1 FROM candidates c

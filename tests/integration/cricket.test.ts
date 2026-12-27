@@ -31,7 +31,7 @@ import { createMatchRouter } from '../../apps/api/src/matches.js';
 import { createTokens } from '../../apps/api/src/auth.js';
 import { createLogger } from '../../packages/logger/src/index.js';
 
-if (existsSync('.env')) loadEnvFile('.env');
+if (!process.env.TEST_DATABASE_URL && existsSync('.env')) loadEnvFile('.env');
 const databaseConfig = parseTestDatabaseEnv(process.env);
 const db = createDatabase(databaseConfig);
 const peer = createDatabase(databaseConfig);

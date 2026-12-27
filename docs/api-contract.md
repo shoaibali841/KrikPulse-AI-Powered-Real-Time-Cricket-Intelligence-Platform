@@ -130,7 +130,9 @@ fan role (401 without valid identity, 403 for admin), normalized nonempty text o
 at most 500 characters, no query parameters and an existing match (404). Invalid
 input gives 400 INVALID_REQUEST. Chat success is 201 {message}; Q success is 200
 {answer}. Chat verdict rejection is 422 CHAT_REJECTED, unavailable moderation is
-503 MODERATION_UNAVAILABLE, and Q provider failure is 503 AI_UNAVAILABLE.
+503 MODERATION_UNAVAILABLE. On Q provider failure, recognized current-match stat
+questions return 200 with a labelled deterministic answer; other provider failures
+retain 503 AI_UNAVAILABLE. The response shape remains exactly {answer}.
 
 Shared Redis limits five chat attempts per ten seconds per fan across matches,
 including rejected/provider-failed attempts. Exceeded limits give 429 RATE_LIMITED;
@@ -149,5 +151,11 @@ No emails, credentials or private account fields appear. Render text as plain te
 Q answers use only current-cycle stored facts. Unsupported questions receive
 "That information is unavailable in the stored match facts." Gemini selects
 verified fact IDs and server code renders their sentences; free-form model prose
-is never returned. Commentary uses the same constrained selection for each ball.
+is never returned. PHASE-08B labels successful selections "AI-selected answer: "
+and supported deterministic outage answers "Grounded fallback (not AI): ".
+Fallback recognizes whole questions about top scorer, current score, run rate,
+target and result; missing facts explicitly refuse. It does not guess answers for
+unsupported or other-match questions. Commentary uses the same constrained
+selection when background AI is explicitly enabled; grounded fallback continues
+when it is disabled to reserve quota for interactive requests.
 See [AI boundaries](ai-architecture.md) and [realtime integration](websocket-protocol.md#phase-06-supplemental-events).

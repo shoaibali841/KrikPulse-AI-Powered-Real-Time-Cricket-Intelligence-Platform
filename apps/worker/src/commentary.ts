@@ -7,6 +7,7 @@ import {
   claimCommentary,
   finishCommentary,
   deliveryFacts,
+  publishCommentaryFallbacks,
 } from '@krikpulse/database';
 
 export async function processCommentaryBatch(
@@ -16,7 +17,7 @@ export async function processCommentaryBatch(
   signal: AbortSignal,
   matchId?: string,
 ) {
-  if (signal.aborted) return;
+  if (signal.aborted || !config.COMMENTARY_AI_ENABLED) return;
   const claims = await claimCommentary(
     db,
     config.AI_CONCURRENCY,
@@ -50,6 +51,35 @@ export async function runCommentary(
   logger: Logger,
   signal: AbortSignal,
 ) {
+  await Promise.all([
+    runFallbacks(db, config, logger, signal),
+    runEnrichment(db, provider, config, logger, signal),
+  ]);
+}
+
+async function runFallbacks(db: PrismaClient, config: AiEnv, logger: Logger, signal: AbortSignal) {
+  while (!signal.aborted) {
+    try {
+      await publishCommentaryFallbacks(db, config.COMMENTARY_FALLBACK_BATCH);
+    } catch {
+      logger.error('commentary.fallback.failed');
+    }
+    try {
+      await sleep(config.COMMENTARY_FALLBACK_POLL_MS, undefined, { signal });
+    } catch {
+      if (!signal.aborted) throw new Error('Fallback wait failed');
+    }
+  }
+}
+
+async function runEnrichment(
+  db: PrismaClient,
+  provider: AiProvider,
+  config: AiEnv,
+  logger: Logger,
+  signal: AbortSignal,
+) {
+  if (!config.COMMENTARY_AI_ENABLED) return;
   while (!signal.aborted) {
     try {
       await processCommentaryBatch(db, provider, config, signal);

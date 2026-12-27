@@ -42,7 +42,9 @@ try {
   const aiConfig = parseAiEnv(process.env);
   const commentary = runCommentary(
     db,
-    createGeminiProvider(aiConfig),
+    createGeminiProvider(aiConfig, fetch, (reason) =>
+      logger.error('ai.request.unavailable', { reason }),
+    ),
     aiConfig,
     logger,
     controller.signal,

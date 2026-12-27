@@ -1,5 +1,32 @@
 # AI usage log
 
+## PHASE-08B production commentary hotfix
+
+Task C follow-up: Codex added labelled deterministic Ask fallback for supported
+current-match statistics, optional interactive/commentary model IDs, sanitized
+provider failure categories and background AI disabled by default to reserve
+quota for interactive requests. Moderation remains fail-closed; fan auth and the
+{answer} response shape remain. Public Google documentation was checked; actual
+project/model free limits and the specific production failure remain unverified.
+Incremental focused tests passed 68/68 in four suites; backend build 8/8 and
+typecheck 14/14 passed. No live provider calls, secret files, billing or deployment.
+
+OpenAI Codex traced provider-before-fallback processing, oldest-first retry
+contention and absent cross-call quota cooldown. Added independent durable grounded
+fallback publication, newest-first AI claims and process-local HTTP 429 cooldown;
+preserved lease fencing, truthful labels and fail-closed moderation. Recommended
+a configuration-only simulator cadence trial; scoring/transaction code unchanged.
+No dependencies, migrations, frontend redesign or production writes.
+
+Focused verification passed 122/122 tests across six suites using disposable local
+PostgreSQL and test-owned local Redis keys; no live provider calls. Backend build
+passed 8/8 tasks and typecheck 14/14, with cache details in the
+[PHASE-08B report](phase-08b-report.md). Automatic review rejected stored credential
+extraction before execution; isolated tests instead used a generated process-only
+password. The temporary test container was removed. Hosted evidence is supplied
+by the human; hosted remediation and sustained quota/latency acceptance are not
+claimed. No automatic stage, commit, push or deploy.
+
 ## PHASE-08A deployment compatibility - 2026-12-27
 
 OpenAI Codex implemented a default-off, authenticated Railway private Redis

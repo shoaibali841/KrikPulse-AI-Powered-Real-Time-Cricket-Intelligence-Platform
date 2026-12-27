@@ -15,6 +15,7 @@ import {
   finishCommentary,
   deliveryFacts,
   matchFacts,
+  publishCommentaryFallbacks,
 } from '../../packages/database/src/index.js';
 import {
   parseTestDatabaseEnv,
@@ -38,13 +39,13 @@ import { attachRealtime } from '../../apps/api/src/realtime.js';
 import { processCommentaryBatch } from '../../apps/worker/src/commentary.js';
 import { createLogger } from '../../packages/logger/src/index.js';
 
-if (existsSync('.env')) loadEnvFile('.env');
+if (!process.env.TEST_DATABASE_URL && existsSync('.env')) loadEnvFile('.env');
 const db = createDatabase(parseTestDatabaseEnv(process.env));
 const prefix = randomUUID();
 const owned: string[] = [];
 const users: string[] = [];
 const tokens: string[] = [];
-const ai = parseAiEnv({});
+const ai = parseAiEnv({ COMMENTARY_AI_ENABLED: 'true' });
 const auth = parseAuthEnv({ ...process.env, JWT_SECRET: randomBytes(32).toString('hex') });
 const limiter = createSocialLimiter(auth, ai, () => {});
 const peerLimiter = createSocialLimiter(auth, ai, () => {});
@@ -135,6 +136,119 @@ afterAll(async () => {
   await db.$disconnect();
 });
 describe('social endpoints and durable processing', () => {
+  it('reserves provider capacity for interactive work when commentary AI is disabled', async () => {
+    const id = await fixture();
+    await ball(id);
+    const select = vi.fn(provider.select);
+    await processCommentaryBatch(
+      db,
+      { ...provider, select },
+      parseAiEnv({}),
+      new AbortController().signal,
+      id,
+    );
+    expect(select).not.toHaveBeenCalled();
+    const row = await db.ball.findUniqueOrThrow({
+      where: { matchId_seq: { matchId: id, seq: 1n } },
+    });
+    expect(row.commentaryAttempts).toBe(0);
+    expect(row.commentaryLease).toBeNull();
+    await publishCommentaryFallbacks(db, 20, id);
+    expect(await db.commentary.count({ where: { matchId: id, source: 'fallback' } })).toBe(1);
+  });
+  it('returns labelled persisted top-scorer fallback during provider failure without bypassing auth', async () => {
+    const id = await fixture();
+    await ball(id);
+    mode = 'error';
+    const facts = await matchFacts(db, id);
+    expect(facts.topScorer).toContain('2 bat runs');
+    const response = await post(id, 'ask').send({ question: 'Who is the top scorer?' });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ answer: 'Grounded fallback (not AI): ' + facts.topScorer });
+    expect(Object.keys(response.body)).toEqual(['answer']);
+    expect(
+      (
+        await request(app)
+          .post(`/api/matches/${id}/ask`)
+          .send({ question: 'Who is the top scorer?' })
+      ).status,
+    ).toBe(401);
+    expect(
+      (await post(id, 'ask', tokens[1]).send({ question: 'Who is the top scorer?' })).status,
+    ).toBe(403);
+    expect(
+      (await post(id, 'ask').send({ question: 'Who is the top scorer in another match?' })).status,
+    ).toBe(503);
+    const empty = await fixture();
+    expect(
+      (await post(empty, 'ask').send({ question: 'Who is the top scorer?' })).body.answer,
+    ).toBe('Grounded fallback (not AI): ' + SOCIAL.unavailable);
+  });
+  it('publishes recent fallback during a blocked AI lease, preserves history and enriches once', async () => {
+    const id = await fixture();
+    await ball(id);
+    const old = (await claimCommentary(db, 1, ai.COMMENTARY_LEASE_MS, id))[0]!;
+    // Historical retry remains eligible but must not take the live claim.
+    await finishCommentary(
+      db,
+      old,
+      groundedText(deliveryFacts(old.event), ['delivery'], false),
+      'fallback',
+      0,
+    );
+    await ball(id);
+    const live = (await claimCommentary(db, 1, ai.COMMENTARY_LEASE_MS, id))[0]!;
+    expect(live.seq).toBe(2n);
+    // Concurrent fallback publishers do not need or steal the live AI lease.
+    await Promise.all([
+      publishCommentaryFallbacks(db, 20, id),
+      publishCommentaryFallbacks(db, 20, id),
+    ]);
+    await publishCommentaryFallbacks(db, 20, id);
+    expect(await db.commentary.count({ where: { matchId: id, source: 'fallback' } })).toBe(2);
+    expect(await db.matchUpdate.count({ where: { matchId: id } })).toBe(2);
+    const row = await db.ball.findUniqueOrThrow({
+      where: { matchId_seq: { matchId: id, seq: 2n } },
+    });
+    expect(row.commentaryLease).toBe(live.commentaryLease);
+    expect(row.commentaryDone).toBe(false);
+    expect(
+      await finishCommentary(
+        db,
+        live,
+        groundedText(deliveryFacts(live.event), ['delivery'], false),
+        'ai',
+        0,
+      ),
+    ).toBe(true);
+    expect(await finishCommentary(db, live, 'stale', 'fallback', 0)).toBe(false);
+    await publishCommentaryFallbacks(db, 20, id);
+    expect(await db.commentary.count({ where: { matchId: id } })).toBe(2);
+    expect(await db.commentary.count({ where: { matchId: id, source: 'ai' } })).toBe(1);
+    const updates = await db.matchUpdate.findMany({
+      where: { matchId: id },
+      orderBy: { seq: 'asc' },
+    });
+    expect(updates.map((u) => u.seq)).toEqual([1n, 2n, 3n]);
+  });
+
+  it('prioritizes recent missing fallback and atomically publishes a bounded backlog batch', async () => {
+    const id = await fixture();
+    for (let i = 0; i < 4; i++) await ball(id);
+    await publishCommentaryFallbacks(db, 2, id);
+    expect(
+      (await db.commentary.findMany({ where: { matchId: id }, orderBy: { ballSeq: 'asc' } })).map(
+        (r) => r.ballSeq,
+      ),
+    ).toEqual([3n, 4n]);
+    await publishCommentaryFallbacks(db, 2, id);
+    const updates = await db.matchUpdate.findMany({
+      where: { matchId: id },
+      orderBy: { seq: 'asc' },
+    });
+    expect(updates.map((u) => u.seq)).toEqual([1n, 2n, 3n, 4n]);
+    expect(await db.commentary.count({ where: { matchId: id } })).toBe(4);
+  });
   it('enforces fan authentication, strict bounds and accepted normalized persistence', async () => {
     const id = await fixture();
     expect(
@@ -178,7 +292,7 @@ describe('social endpoints and durable processing', () => {
     await ball(id);
     const response = await post(id, 'ask').send({ question: 'What is the current run rate?' });
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ answer: 'The current run rate is 12.' });
+    expect(response.body).toEqual({ answer: 'AI-selected answer: The current run rate is 12.' });
     mode = 'unavailable';
     expect(
       (await post(id, 'ask').send({ question: 'Tell me a statistic not stored here' })).body.answer,
@@ -192,7 +306,9 @@ describe('social endpoints and durable processing', () => {
       ).status,
     ).toBe(503);
     mode = 'error';
-    expect((await post(id, 'ask').send({ question: 'run rate' })).status).toBe(503);
+    const fallback = await post(id, 'ask').send({ question: 'run rate' });
+    expect(fallback.status).toBe(200);
+    expect(fallback.body.answer).toBe('Grounded fallback (not AI): The current run rate is 12.');
     const other = await fixture();
     expect(await matchFacts(db, other)).not.toHaveProperty('runRate');
   });
@@ -244,6 +360,14 @@ describe('social endpoints and durable processing', () => {
     };
     const work = processCommentaryBatch(db, delayed, ai, new AbortController().signal, id);
     await waitFor(() => Boolean(reject));
+    await publishCommentaryFallbacks(db, 20, id);
+    expect(
+      (
+        await db.commentary.findUniqueOrThrow({
+          where: { matchId_ballSeq: { matchId: id, ballSeq: 1n } },
+        })
+      ).source,
+    ).toBe('fallback');
     expect((await ball(id)).seq).toBe(2);
     reject!(new AiUnavailable());
     await work;

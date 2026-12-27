@@ -10,7 +10,13 @@ import {
   recentCommentary,
   matchFacts,
 } from '@krikpulse/database';
-import { type AiProvider, groundedText, AiUnavailable } from '@krikpulse/ai';
+import {
+  type AiProvider,
+  groundedText,
+  AiUnavailable,
+  deterministicAnswer,
+  labelledAnswer,
+} from '@krikpulse/ai';
 import { authenticate, authorize, createTokens } from './auth.js';
 import { HttpError } from './errors.js';
 
@@ -105,8 +111,14 @@ export function createSocialRouter(
     const facts = await matchFacts(db, id);
     try {
       const selected = await provider.select('question', facts, body.data.question);
-      res.json({ answer: groundedText(facts, selected, true) });
+      const text = groundedText(facts, selected, true);
+      res.json({ answer: text === SOCIAL.unavailable ? text : labelledAnswer(text, 'ai') });
     } catch {
+      const fallback = deterministicAnswer(body.data.question, facts);
+      if (fallback !== undefined) {
+        res.json({ answer: fallback });
+        return;
+      }
       throw new HttpError(503, 'AI_UNAVAILABLE', new AiUnavailable().message);
     }
   });
