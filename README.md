@@ -240,6 +240,7 @@ explicitly with `pnpm admin:provision` using the [secure workflow](docs/authenti
 
 ## Project documentation
 
+- [PHASE-08A deployment configuration and verification](docs/phase-08a-report.md)
 - [Architecture](ARCHITECTURE.md)
 - [Requirement traceability](docs/requirements.md)
 - [HTTP contracts](docs/api-contract.md)

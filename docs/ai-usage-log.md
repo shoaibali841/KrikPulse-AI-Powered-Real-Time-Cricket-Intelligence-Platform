@@ -1,5 +1,22 @@
 # AI usage log
 
+## PHASE-08A deployment compatibility - 2026-12-27
+
+OpenAI Codex implemented a default-off, authenticated Railway private Redis
+exception in shared configuration, a validated PORT fallback and rejection of
+ambiguous PostgreSQL sslmode parameters. Codex updated Turbo's public build-time
+environment allowlist and documented portable CA provisioning, service settings
+and existing demo/admin commands. No dependencies, migrations or domain features
+were added. Production secrets and actual environment files were not read.
+
+Targeted configuration/authentication/deployment tests passed 62/62. Relevant
+production builds passed 9/9 tasks; typechecking passed 15/15 tasks, including six
+cached dependency builds. No database, Redis, live Gemini, integration or load
+checks were run. Prior CI/migration success is user-supplied historical evidence.
+See the [PHASE-08A report](phase-08a-report.md) for final checks and human deployment
+steps. Hosted behavior, proxy identity, sustainable AI quota and zero-cost
+continuous uptime remain unverified. No production mutation, staging, commit or push.
+
 ## PHASE-07 frontend implementation - 2026-12-27
 
 OpenAI Codex implemented the responsive match centre using existing APIs/contracts:

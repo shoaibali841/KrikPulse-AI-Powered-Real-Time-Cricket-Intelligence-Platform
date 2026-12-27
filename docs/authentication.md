@@ -107,7 +107,12 @@ Redis connection and command deadlines use REDIS_TIMEOUT_MS (default 5000).
 Offline command queuing and automatic reconnect are disabled: an outage causes
 auth requests to return 503; health stays public. Restart the API after Redis
 recovers. Startup fails if either dependency cannot connect. Production Redis
-requires rediss TLS, private networking and deployment-managed access credentials.
+requires rediss TLS by default. PHASE-08A adds the explicit
+REDIS_ALLOW_RAILWAY_PRIVATE=true exception for authenticated
+redis://<service>.railway.internal connections on Railway's private network.
+This uses private-network transport protection, not Redis application-layer TLS;
+public plaintext endpoints remain rejected. See the
+[production configuration and limitations](phase-08a-report.md).
 DATABASE_POOL_MAX defaults to 10; database connection/query/idle deadlines default
 to DATABASE_TIMEOUT_MS=10000. HTTP shutdown retains its existing deadline.
 

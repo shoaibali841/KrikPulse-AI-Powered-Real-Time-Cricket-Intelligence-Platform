@@ -1,11 +1,15 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json", ".env", ".env.*"],
+  "globalDependencies": ["tsconfig.base.json"],
   "globalEnv": [
     "NODE_ENV",
     "NEXT_PUBLIC_API_URL",
     "NEXT_PUBLIC_WS_URL",
-    "NEXT_PUBLIC_AUTH_TIMEOUT_MS"
+    "NEXT_PUBLIC_AUTH_TIMEOUT_MS",
+    "NEXT_PUBLIC_LIVE_TIMEOUT_MS",
+    "NEXT_PUBLIC_RECONNECT_BASE_MS",
+    "NEXT_PUBLIC_RECONNECT_MAX_MS",
+    "NEXT_PUBLIC_HISTORY_LIMIT"
   ],
   "tasks": {
     "build": {
@@ -38,6 +42,7 @@
         "DATABASE_POOL_MAX",
         "DATABASE_TIMEOUT_MS",
         "REDIS_URL",
+        "REDIS_ALLOW_RAILWAY_PRIVATE",
         "REDIS_TIMEOUT_MS",
         "JWT_SECRET",
         "JWT_TTL_SECONDS",

@@ -35,7 +35,7 @@ const api = common
 // Only validate configuration consumed by the current process. Secrets and
 // infrastructure URLs become required when their corresponding features ship.
 export function parseApiEnv(input: Record<string, string | undefined>) {
-  const result = api.safeParse(input);
+  const result = api.safeParse({ ...input, API_PORT: input.API_PORT ?? input.PORT });
   if (!result.success) {
     throw new Error(
       'Invalid API environment: ' +
@@ -108,14 +108,40 @@ const database = common
     DATABASE_TIMEOUT_MS: timeout.default(10000),
   })
   .refine(
-    (env) =>
-      env.NODE_ENV !== 'production' ||
-      new URL(env.DATABASE_URL).searchParams.get('sslmode') === 'verify-full',
+    (env) => {
+      if (env.NODE_ENV !== 'production') return true;
+      const query = new URL(env.DATABASE_URL).searchParams;
+      // pg uses the last repeated query value; never validate only the first one.
+      return query.getAll('sslmode').length === 1 && query.get('sslmode') === 'verify-full';
+    },
     { path: ['DATABASE_URL'] },
   );
+
+function railwayPrivateRedis(value: string) {
+  const url = new URL(value);
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.railway\.internal$/.test(url.hostname)) return false;
+  if (url.search || url.hash || !/^\/(?:\d+)?$|^$/.test(url.pathname)) return false;
+  try {
+    return [url.username, url.password].every((value) => {
+      const decoded = decodeURIComponent(value);
+      return (
+        decoded.length > 0 &&
+        [...decoded].every(
+          (char) => char.codePointAt(0)! > 32 && char.codePointAt(0)! !== 127 && !/\s/u.test(char),
+        )
+      );
+    });
+  } catch {
+    return false;
+  }
+}
 const auth = common
   .extend({
     REDIS_URL: z.url().refine((value) => ['redis:', 'rediss:'].includes(new URL(value).protocol)),
+    REDIS_ALLOW_RAILWAY_PRIVATE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     REDIS_TIMEOUT_MS: timeout.default(5000),
     JWT_SECRET: z.string().regex(/^[a-fA-F0-9]{64,}$/),
     JWT_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
@@ -125,9 +151,15 @@ const auth = common
     AUTH_RATE_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86400).default(900),
     AUTH_RATE_MAX: z.coerce.number().int().min(1).max(10000).default(20),
   })
-  .refine((env) => env.NODE_ENV !== 'production' || new URL(env.REDIS_URL).protocol === 'rediss:', {
-    path: ['REDIS_URL'],
-  });
+  .refine(
+    (env) =>
+      env.NODE_ENV !== 'production' ||
+      new URL(env.REDIS_URL).protocol === 'rediss:' ||
+      (env.REDIS_ALLOW_RAILWAY_PRIVATE && railwayPrivateRedis(env.REDIS_URL)),
+    {
+      path: ['REDIS_URL'],
+    },
+  );
 
 export function parseDatabaseEnv(input: Record<string, string | undefined>) {
   const result = database.safeParse(input);
