@@ -1,27 +1,31 @@
 # KrikPulse architecture
 
-## Implemented foundation
+## Implemented deployment
 
 Three applications share strict ESM TypeScript packages in a pnpm/Turbo workspace.
 Next serves the responsive match centre and signup/login forms with in-memory sessions.
 Express exposes process liveness, PostgreSQL-backed bearer authentication and match REST APIs.
 A separate Node HTTP server owns startup/shutdown and the native WebSocket upgrade
-boundary. The worker advances persistent demo cricket with signal handlers. PostgreSQL and Redis are
-local Compose services; the API uses PostgreSQL for users and Redis for auth limits.
+boundary. The worker advances persistent demo cricket with signal handlers. The
+owner reports Vercel web, Railway API/worker/private Redis and Supabase PostgreSQL
+operational. Compose supplies PostgreSQL/Redis only for local development.
+Production PostgreSQL uses the session pooler with verified TLS; Railway private
+Redis uses the explicitly validated private-network exception. Hosted performance
+and latest hotfix acceptance remain separate from this deployment report.
 
 ```mermaid
 flowchart LR
-  Fan[Fan browser] --> Web[Next.js match centre and auth pages]
-  Client[HTTP client] --> API[Express health, auth and match API]
-  Web -->|Authentication REST| API
-  API -->|Users, roles, match reads and admin advancement| DB[(PostgreSQL)]
-  API -->|Authentication limits| Redis[(Redis)]
-  Worker[Cricket simulator] -->|Locked atomic delivery| DB
+  Fan[Fan browser] --> Web[Vercel: Next.js match centre]
+  Client[HTTP client] --> API[Railway: Express and native WebSocket API]
+  Web -->|HTTPS REST and WSS| API
+  API -->|Persistent match and fan data, verified TLS| DB[(Supabase PostgreSQL)]
+  API -->|Shared rate limits| Redis[(Railway private Redis)]
+  Worker[Railway: simulator and commentary worker] -->|Locked atomic delivery| DB
   Client -->|Native WebSocket| API
   API -->|Committed Ball claims and ordered replay| DB
   API <-->|Publication hints| Redis
-  Worker -->|Leased ball commentary| DB
-  Worker -->|Verified delivery facts| AI[Gemini provider]
+  Worker -->|Independent grounded fallback and fenced enrichment| DB
+  Worker -->|Optional AI, disabled by default| AI[Gemini provider]
   API -->|Moderation and grounded questions| AI
 ```
 
@@ -41,7 +45,7 @@ There is no runtime seed. PHASE-05 adds predictions and settlement; PHASE-06 add
 
 | Unit           | Responsibility                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------- |
-| web            | Presentation, accessible interaction, future connection/replay state; no server secrets  |
+| web            | Responsive presentation and implemented connection/replay states; no server secrets      |
 | api            | HTTP lifecycle, authentication/authorization, native WebSockets and reliable publication |
 | worker         | Persistent simulator scheduling and separately leased commentary work                    |
 | cricket-engine | Pure deterministic scoring/rules; no I/O or AI                                           |
@@ -64,7 +68,27 @@ Predictions persist choices and awards. ChatMessage, Commentary and MatchUpdate
 support moderated chat and asynchronous AI updates. Ball columns hold durable
 publication and commentary work; MatchUpdate holds ordered supplemental events.
 
-See the [proposed ER diagram and constraints](docs/data-model.md). A stable match owns multiple cycles. Each cycle has innings and overs. A delivery belongs to an over and is uniquely identified by match and seq. Preserve seq across cycles. Refer to [scoring and simulator rules](docs/cricket-rules.md).
+```mermaid
+erDiagram
+  Team ||--o{ Player : contains
+  Team ||--o{ Match : home_or_away
+  Match ||--o{ MatchCycle : repeats
+  MatchCycle ||--o{ Innings : contains
+  Innings ||--o{ Over : contains
+  Over ||--o{ Ball : persists
+  Ball ||--o| Commentary : describes
+  User ||--o{ Prediction : submits
+  MatchCycle ||--o{ Prediction : scopes
+  User ||--o{ ChatMessage : writes
+  Match ||--o{ ChatMessage : contains
+  Match ||--o{ MatchUpdate : orders
+```
+
+This relationship overview matches the implemented Prisma models. Ball identity
+is `(matchId, seq)` and survives cycle transitions; Commentary is unique per ball;
+MatchUpdate has its own per-match durable sequence. See
+[data model and constraints](docs/data-model.md) and
+[scoring and simulator rules](docs/cricket-rules.md).
 
 ## Implemented real-time strategy
 
@@ -104,8 +128,14 @@ explicit unavailable answer. No tools or generated SQL are permitted. Moderation
 uses a strict boolean verdict and fails closed. Shared Redis limits chat to five
 attempts per ten seconds per fan across matches and API instances. Commentary
 fallbacks remain labelled and retryable; they do not count as AI coverage.
-See [AI boundaries and limitations](docs/ai-architecture.md). Real Gemini verification
-is pending; automated tests use controlled provider doubles only.
+PHASE-08B adds independent newest-first grounded fallback publication, optional
+AI enrichment and process-local quota cooldown. Background AI defaults off to
+reserve free quota for interactive work. Ask answers distinguish AI-selected
+facts from deterministic supported-stat fallback in the existing answer string;
+moderation always fails closed. Optional per-purpose model IDs do not establish
+independent quotas. See [PHASE-08B](docs/phase-08b-report.md) and
+[AI boundaries](docs/ai-architecture.md). REVIEW-06 real-provider samples are
+historical human evidence; automated tests use controlled provider doubles.
 
 ## Security and reliability
 
@@ -118,11 +148,21 @@ POSIX deployment signal delivery differ; test each deployment environment.
 Before public deployment: review authentication and proxy-aware abuse controls,
 implement WebSocket authentication, assess the bearer-token threat model,
 TLS termination, secret management, readiness checks, dependency maintenance,
-backups, resource limits and observability. Current Redis has no password because
-it is local-only and must not be exposed to untrusted hosts or networks.
-Compose publishes databases on 127.0.0.1 only.
+backups, resource limits and observability. Only local Compose Redis is
+unauthenticated and bound to 127.0.0.1. Production Redis requires credentials and
+TLS or the explicit Railway private-network exception; never expose plaintext
+Redis publicly. Public match WebSockets intentionally carry read-only data;
+bearer authorization protects fan/admin HTTP writes.
 
 ## Trade-offs and scaling
+
+PHASE-08B trades complete per-ball AI coverage for prompt truthful fallback and
+interactive quota availability. Disabling background AI preserves records but
+defers enrichment. Process-local cooldown resets on restart and does not coordinate
+project-wide quota. PostgreSQL serialization protects ordering but remote round
+trips/lock contention affect cadence. Newest-first queries can scan more history
+as data grows. Shared proxy-IP auth limits, in-memory browser sessions and finite
+free hosting/storage budgets remain explicit deployment trade-offs.
 
 One repo simplifies atomic contract changes and dependency alignment; compiled
 package exports keep server runtime resolution explicit. Native ws provides the
@@ -137,7 +177,7 @@ Ball publication, Redis distribution and shared ordered catch-up. See the measur
 [phase report](docs/phase-04-report.md). Other future strategies remain proposals; no unmeasured throughput,
 security certification or production-readiness claim is made.
 
-## Proposed deployment and reconnect
+## Deployment operations and reconnect design
 
 Terminate HTTPS/WSS at an upgrade-capable proxy. Route public read streams and bearer-protected HTTP writes according to the [contract register](docs/api-contract.md). Keep PostgreSQL and Redis private. Run the simulator independently of request traffic. Give workers scoped credentials and separate AI concurrency budgets. Keep provider keys off the client. Monitor commit gaps, replay lag, socket queues and job age. Drain during rollout, reconnect to either hub and rehearse restores. Two hubs reduce single-process failure risk but add pub/sub gaps and reconciliation work.
 

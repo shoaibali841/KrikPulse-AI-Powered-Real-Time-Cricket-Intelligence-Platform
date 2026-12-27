@@ -4,34 +4,81 @@
 
 **Every Ball. Every Fan. In Sync.**
 
-A foundation with authentication for **Krikbuzz Live - India AI Open 2026**.
+A live cricket match centre for **Krikbuzz Live - India AI Open 2026**.
 [GitHub repository](https://github.com/shoaibali841/KrikPulse-AI-Powered-Real-Time-Cricket-Intelligence-Platform)
 
-## Current scope
+## Production and evaluator access
 
-Implemented: branded responsive landing page, health API, persistent simulator,
-strict TypeScript workspace, environment validation, structured logs, local infrastructure,
-tests and CI configuration. PHASE-02 adds persistent signup/login, JWT bearer
-authentication, fan/admin middleware, Redis rate limiting and account pages.
-See [authentication setup](docs/authentication.md) and [verification status](docs/phase-02-report.md).
+**Production URL:** [Open KrikPulse](https://krikpulse-live-india-ai-open-2026.vercel.app)
 
-PHASE-03 adds the pure scoring engine, durable `demo` cycles and ball history,
-match REST reads and admin-only advancement. See [the phase report](docs/phase-03-report.md).
-GIT-03 records M2 as locally verified for the backend scope, including human
-inspection of persistent scores, innings/cycle transitions and restart history.
-CI-03 for a9e45df is human-confirmed screenshot evidence; deployment remains unverified.
-PHASE-04 adds native WebSocket replay, durable publication tracking and Redis
-cross-instance distribution. See [the report](docs/phase-04-report.md),
-[protocol/configuration](docs/websocket-protocol.md) and [ADR-007](docs/decisions/ADR-007.md).
-PHASE-05 implements prediction/leaderboard APIs. PHASE-06 implements moderated
-chat, shared limits, asynchronous commentary and grounded match Q&A. See
-[PHASE-06 setup and evidence](docs/phase-06-report.md); real Gemini verification
-is pending, and deterministic fallback does not count as AI acceptance.
-PHASE-07 makes the responsive match centre the home page: live scores, ordered
-replay, predictions, standings, moderated chat, commentary and Ask AI. See
-[frontend setup and review](docs/phase-07-report.md). Browser/accessibility review
-is pending. REVIEW-06 verified real Gemini samples, but sustainable per-ball AI
-quota remains unresolved; full M6 acceptance is not claimed.
+Use **Log in** with this intentionally public evaluator **fan** account:
+
+- Email: `demo.fan@example.com`
+- Password: `KrikPulse@Demo2026!`
+
+These credentials were supplied for publication by the project owner; they are not
+an administrator or infrastructure account. Login was not independently retested
+during this documentation update. Do not use this shared account for private data.
+
+The owner reports the production stack operational: **Vercel** hosts Next.js;
+**Railway** hosts the Express HTTP/native WebSocket API, simulator worker and
+private Redis; **Supabase PostgreSQL** (session pooler, port 5432, verified TLS)
+stores persistent truth. **Google Gemini** supplies moderated/grounded AI when
+configured and available within free quotas. The browser uses HTTPS/WSS; secrets
+stay on the server. See [architecture and diagram](ARCHITECTURE.md) and
+[deployment configuration](docs/phase-08a-report.md).
+
+## Implemented features and acceptance limits
+
+| Feature                     | Implementation and current limits                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Accounts and roles          | PostgreSQL signup/login, JWT fan/admin authorization, Redis rate limits; browser session clears on refresh.                                                              |
+| Persistent cricket          | Stable `demo` match, legal-ball scoring, innings/cycle transitions, results and monotonic persisted ball sequences.                                                      |
+| Live match centre           | Responsive scorecard/feed, native WebSocket delivery, ordered replay/reconnect, loading/error/offline states; deployed 50-client latency acceptance remains unverified.  |
+| Predictions and leaderboard | Per-over buckets, lock at over start, persisted settlement and live standings.                                                                                           |
+| Chat                        | Authenticated fan chat, shared five-attempts-per-ten-second limit, AI moderation; unavailable moderation fails closed.                                                   |
+| Commentary                  | Grounded, labelled fallback independent of AI latency; optional asynchronous AI enrichment with leases and durable publication. Fallback is not AI-generated commentary. |
+| Ask AI                      | Grounded fact selection; labelled deterministic outage answers for supported current-match statistics, including top scorer; unsupported facts are not invented.         |
+| Additional features         | Three-highlight innings summaries, wicket push notifications, offline PWA scorecard and voice Ask are not implemented.                                                   |
+
+PHASE-08B prioritizes fresh fallback over historical AI retries, adds quota
+cooldown and safe failure diagnostics, supports separate model settings, and
+defaults background AI off to reserve provider capacity for Ask/moderation.
+See [the PHASE-08B report](docs/phase-08b-report.md) for exact settings, tests,
+deployment steps and rollback. Repository implementation does not establish that
+the latest hotfix/settings have been deployed or accepted by an evaluator.
+
+Remaining limitations: previously reported hosted ball intervals reached 3.749
+seconds, above the <=3-second requirement. The documented cadence adjustment
+needs hosted remeasurement. Sustained per-ball AI coverage is not achieved under
+the observed free quota; cooldown is process-local, not a shared daily budget.
+Free hosting uptime, growing history/storage, proxy-aware authentication limiting,
+Linux shutdown/recovery and complete keyboard/screen-reader acceptance remain
+open. REVIEW-06 real-provider samples and prior automated results are historical
+evidence, not a claim of full M6 or production performance acceptance.
+
+AI assistance is disclosed in the [AI usage log](docs/ai-usage-log.md).
+The [official requirement register](docs/requirements.md) and
+[API contract register](docs/api-contract.md) preserve detailed scope and evidence.
+
+## Required API surface
+
+Source routes match all 11 entries recorded from the participant-supplied official
+brief. This is a source/document comparison, not a new hosted endpoint test:
+
+| Method    | Endpoint                                  |
+| --------- | ----------------------------------------- |
+| GET       | `/api/health` — exactly `{"status":"ok"}` |
+| POST      | `/api/auth/signup`                        |
+| POST      | `/api/auth/login`                         |
+| GET       | `/api/matches`                            |
+| GET       | `/api/matches/:id/balls?since=<seq>`      |
+| WebSocket | `/ws?matchId=<id>&since=<seq>`            |
+| POST      | `/api/matches/:id/predictions`            |
+| GET       | `/api/matches/:id/leaderboard`            |
+| POST      | `/api/matches/:id/chat`                   |
+| POST      | `/api/matches/:id/ask` — `{answer}`       |
+| POST      | `/api/matches/:id/simulate` — admin only  |
 
 ## Stack
 
@@ -180,7 +227,7 @@ corresponding connection URLs instead.
 
 ## Environment
 
-API, worker and Prisma read the root .env outside production. Existing environment values win. Set NODE_ENV=production explicitly in deployments and provide an HTTPS WEB_ORIGIN to the API. Next reads only the two public URLs from the root file during development. For production builds supply HTTPS and WSS URLs through the build environment if needed. Both can be omitted while the page is static. Do not include credentials, queries or fragments. Keep local defaults out of deployments.
+API, worker and Prisma read the root .env outside production. Existing environment values win. Set NODE_ENV=production explicitly in deployments and provide an HTTPS WEB_ORIGIN to the API. Next reads its seven public URL/timeout/history settings from the root file during development. Production builds must receive the actual HTTPS API and WSS URLs through the build environment. Do not include credentials, queries or fragments in public URLs. Keep local defaults out of deployments.
 
 Set PORT in the shell to change the Next port (default 3000) and update WEB_ORIGIN accordingly. API_REQUEST_TIMEOUT_MS defaults to 30000. API_HEADERS_TIMEOUT_MS defaults to 10000 and must fit within the request deadline. API_SHUTDOWN_TIMEOUT_MS defaults to 10000. Each takes positive integer milliseconds up to 2147483647.
 
@@ -194,7 +241,7 @@ Set PORT in the shell to change the Next port (default 3000) and update WEB_ORIG
 | JWT_SECRET                                    | Required random signing key, at least 64 hexadecimal characters            |
 | GEMINI_API_KEY, GEMINI_MODEL                  | Private provider configuration; see PHASE-06 report for operational limits |
 | NEXT_PUBLIC_API_URL                           | Public HTTP(S) URL, validated separately                                   |
-| NEXT_PUBLIC_WS_URL                            | Public WS(S) URL; socket endpoint is not implemented                       |
+| NEXT_PUBLIC_WS_URL                            | Public WS(S) URL for the implemented native `/ws` endpoint                 |
 | POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB | Required by Compose; example values are local-only                         |
 | POSTGRES_PORT, REDIS_PORT                     | Local host ports, default 5433/6380                                        |
 
@@ -235,7 +282,8 @@ AI acceptance remain unverified.
 
 ## Test logins
 
-No demo credentials exist. Register through `/signup`, or provision an administrator
+The public production evaluator login is listed above; local accounts are not
+automatically provisioned. Register through `/signup`, or provision an administrator
 explicitly with `pnpm admin:provision` using the [secure workflow](docs/authentication.md).
 
 ## Project documentation
@@ -251,7 +299,7 @@ explicitly with `pnpm admin:provision` using the [secure workflow](docs/authenti
 
 ## PHASE-01B planning guide
 
-The official problem is **Krikbuzz Live: a live cricket match centre with AI.** KrikPulse remains the product name. [Official coverage and rubric](docs/requirements.md) describe planned acceptance. Foundation and authentication code are implemented; see the PHASE-02 report for remaining acceptance work.
+The official problem is **Krikbuzz Live: a live cricket match centre with AI.** KrikPulse remains the product name. [Official coverage and rubric](docs/requirements.md) preserve the original planning and phase-specific acceptance history; current implementation and limitations are summarized above.
 
 - [Data model](docs/data-model.md) and [AI architecture](docs/ai-architecture.md)
 - [Test strategy](docs/test-strategy.md) and [performance plan](docs/performance-plan.md)
