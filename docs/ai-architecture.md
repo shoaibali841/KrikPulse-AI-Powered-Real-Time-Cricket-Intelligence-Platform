@@ -1,25 +1,65 @@
-# AI boundaries (M5, M6, G2)
+﻿# AI boundaries (PHASE-06: M5, M6)
 
-Planned server-only packages/ai adapter for commentary, grounded answers, moderation and summaries. Provider undecided. Validate request and response schemas with Zod, cap text, validate IDs and reject unknown fields. Keep secrets server-side. Do not log prompts, private text or credentials. Record provider/model, prompt version, source cursor, output source, validation outcome, latency and retry count.
+The server-only packages/ai adapter calls Gemini generateContent over HTTPS using
+native fetch and existing Zod. No SDK, BullMQ or other dependency was added.
+No live provider request has been verified: ordinary tests use controlled doubles.
+The API and worker each have an independent bounded provider concurrency budget.
 
-## Evidence before generation
+## Grounding and moderation
 
-- M6a. Commit the ball and durable work first. Publish live independently. Worker submits only that ball's validated fields. Ask for a one-line template with approved fact placeholders. Constrain action phrases to the outcome. Reject unsupported names, quantities, claims or extra lines. Render verified values deterministically. Persist by match and seq, publish commentary separately. Detect missing lines by joining balls to artifacts.
-- M6b. Take a consistent cycle snapshot through a recorded seq. Map the question to an allowlisted statistic. For top scorer, sum bat runs by striker, exclude extras and preserve tied leaders. Compute in trusted SQL/domain code. Give the LLM only the requested facts and permitted phrasing. Validate references and render numbers from the fact map. Never execute generated SQL. Refuse unsupported questions, absent evidence or ambiguous scope without guessing. Track refusal separately from provider outage.
-- Treat questions, names and chat as untrusted data. Delimit fields, deny instructions to change roles or reveal secrets, grant no tools, escape output, and check answers against source facts. Test injection and contradictory outputs.
-- M5. Authenticate, validate, atomically reserve a sliding-window slot across replicas, then obtain a structured AI verdict before publication. Proposed counting includes blocked attempts. Reject abuse with HTTP 422. Deny publication on timeout or invalid verdict with 503. Only approved messages commit and fan out. Keep moderation capacity separate from commentary.
-- G2. At innings close enqueue one job keyed by innings. Calculate candidate facts from the final snapshot. Require exactly 3 distinct grounded highlights with verifiable references. Reject invalid output. If evidence is insufficient, report unavailable and flag incomplete coverage.
+Commentary sends only sentences derived from the validated persisted ball event.
+Gemini selects up to three fact IDs; server code composes the corresponding
+sentences. This is constrained AI selection, not unrestricted generated prose.
+Every number and event claim originates in stored facts. Unknown/duplicate IDs,
+invalid JSON and invalid response shapes are rejected. Source `ai` means a valid
+provider selection; source `fallback` means deterministic delivery/score sentences
+after provider failure. Fallback alone does not satisfy AI coverage acceptance.
 
-## Delivery and failure policy
+Q&A reads a repeatable-read snapshot of the requested match's latest cycle:
+teams, innings scores, target, calculated run rate, persisted result and the top
+batter by summed bat runs (extras excluded; ties ordered by player UUID).
+It supplies this bounded fact map and the untrusted question to Gemini, with no
+tools, generated SQL, history from other matches or credentials in the prompt.
+Selected fact IDs are checked against the map. An empty selection returns an
+explicit unavailable answer; provider/schema failures return safe HTTP 503.
+This guarantees factual output, not that every model selection answers the user's
+intent. Real-provider relevance, refusals and injection robustness need evaluation.
 
-Use BullMQ with durable outbox recovery. Check existing successful artifact before a call. Use stable job identity and conditional writes to prevent duplicate publication. Budget for possible duplicate provider charges after a crash. Configure per-operation deadlines, bounded exponential backoff with jitter for transient failures, Retry-After for 429, concurrency caps, circuit breaker and a failed-job review queue. Never retry permanent authentication failures blindly. Keep interactive deadlines short and bound retries within them.
+Chat normalizes NFKC/whitespace and bounds text at 500 characters, authenticates
+the current fan role, then reserves a shared Redis sliding-window slot. The limit
+is five attempts per ten seconds per user across matches and API instances;
+blocked and failed attempts count. Redis failure denies submission with 503.
+A strict AI boolean verdict must approve before any message/outbox commit.
+Abuse returns 422; timeout, invalid verdict or quota failure returns 503.
+No rule silently substitutes for AI moderation. AI moderation remains fallible;
+prompt-only resistance must not be treated as a safety certification.
 
-If commentary is delayed, a deterministic description of the actual delivery may appear with source `fallback`, pending AI status and a version. Only validated model output earns source `ai`. Retry missing AI lines and replace fallback without duplicating the ball. Fallback alone fails M6a. Track AI coverage against every committed delivery.
+## Durable processing and limits
 
-## Capacity estimates, no provider assumptions
+Ball defaults create pending commentary work in the scoring transaction. A
+separate worker loop claims at most AI_CONCURRENCY due rows with SKIP LOCKED,
+expiring UUID leases and fenced completion. Generation holds no scoring locks.
+Commentary persists once per match/ballSeq. Fallback is immediately retrievable,
+then retries with capped exponential delay until validated AI output succeeds.
+Retries do not duplicate fallback events. Crashes may repeat provider charges,
+but stale workers cannot overwrite records after another worker claims the lease.
 
-At exactly one delivery every 3 seconds, expect 20/minute, 1,200/hour, 28,800/day and 864,000 per 30 days. Faster cadence increases all counts. One call per ball consumes that many requests before retries, moderation, questions or summaries. With batch size b, approximately ceil(864000/b) full-period calls plus partial flushes. Bound waiting by a timer. Each item needs its own seq, isolated ball facts and one validated line. Retry only missing items. Reject cross-ball borrowing. Prefer single calls if isolation or timeliness suffers.
+The adapter bounds request time, output tokens/bytes, retries and concurrency;
+429/network/5xx failures receive bounded retries, permanent HTTP failures fail
+the current call. The durable loop retains pending work on all provider failures.
+It uses fixed capped backoff rather than provider Retry-After or a circuit breaker.
+No in-memory unbounded request/job queue exists. Durable backlog and MatchUpdate
+history can still grow during sustained outages; retention, quota monitoring,
+oldest-job alerts and capacity testing are deployment work. Defaults process at
+most two claims per one-second poll, each with its own provider call.
 
-Estimate tokens as calls times shared overhead plus deliveries times measured input and output tokens per item. Add retry and other feature traffic. Multiply input and output separately by verified provider rates in matching units. Add database, queue, network and always-on hosting costs. Estimate monthly storage as 864000 times measured ball, commentary and index bytes plus WAL, backups, chat and outbox retention. Preserve replay history.
+Configure keys/model and operational settings as listed in
+[the phase report](phase-06-report.md#provider-configuration). Keep shutdown deadlines
+above configured provider retries plus database work, and leases above the provider
+retry budget. Credentials travel only in the HTTPS header, never URL/query/logs.
+Provider errors and raw responses are not logged or returned. Saved text is plain
+text: future frontend code must render it as text, never trusted HTML.
 
-Before selection verify actual request and token windows, daily budgets, model availability and billing through the live-link period. Log measured consumption. If service rate falls below arrivals, backlog grows by the difference times elapsed time. Alert on oldest job age, quota exhaustion and missing coverage. Reserve headroom, isolate queues, reconcile after restart and ensure provider failure cannot stop the simulator.
+G2 innings summaries are deferred: three-highlight generation and coverage need
+separate validation beyond the mandatory per-ball pipeline. No summary behavior,
+real-provider capacity, moderation accuracy or hosted PHASE-06 CI is claimed.

@@ -16,6 +16,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@krikpulse/config": "workspace:*",
+    "@krikpulse/contracts": "workspace:*",
+    "zod": "4.6.7"
+  },
   "devDependencies": {}
 }

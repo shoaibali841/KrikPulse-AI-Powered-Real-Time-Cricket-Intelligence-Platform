@@ -11,6 +11,7 @@
     "admin:provision": "node --import tsx src/provision-admin.ts"
   },
   "dependencies": {
+    "@krikpulse/ai": "workspace:*",
     "@krikpulse/config": "workspace:*",
     "@krikpulse/contracts": "workspace:*",
     "@krikpulse/database": "workspace:*",

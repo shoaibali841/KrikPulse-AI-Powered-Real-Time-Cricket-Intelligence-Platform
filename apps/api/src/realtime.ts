@@ -10,6 +10,8 @@ import {
   ballNotificationSchema,
   ballEventSchema,
   type BallEvent,
+  supplementalEventSchema,
+  updateNotificationSchema,
 } from '@krikpulse/contracts';
 import {
   type PrismaClient,
@@ -19,6 +21,7 @@ import {
 } from '@krikpulse/database';
 
 interface Fan {
+  updateCursor: bigint;
   socket: WebSocket;
   cursor: number;
   replayHead: number;
@@ -142,7 +145,7 @@ export function attachRealtime(
         hub.fans.add(fan);
         const head = await db.match.findUnique({
           where: { id: matchId },
-          select: { lastSeq: true },
+          select: { lastSeq: true, lastUpdateSeq: true },
         });
         if (!head) {
           for (const entry of hub.fans)
@@ -150,6 +153,53 @@ export function attachRealtime(
           continue;
         }
         if (stopping || !hub.fans.size) continue;
+        const liveFans = [...hub.fans].filter(
+          (entry) => entry.socket.readyState === WebSocket.OPEN,
+        );
+        const since = liveFans.reduce(
+          (min, entry) => (entry.updateCursor < min ? entry.updateCursor : min),
+          head.lastUpdateSeq,
+        );
+        if (since < head.lastUpdateSeq) {
+          const updates = await db.matchUpdate.findMany({
+            where: { matchId, seq: { gt: since, lte: head.lastUpdateSeq } },
+            orderBy: { seq: 'asc' },
+            take: config.WS_REPLAY_BATCH,
+          });
+          for (const row of updates) {
+            const event = supplementalEventSchema.parse(row.event);
+            const eventMatch =
+              event.type === 'chat' ? event.message.matchId : event.commentary.matchId;
+            if (eventMatch !== matchId) throw new Error('Invalid supplemental identity');
+            const data = JSON.stringify(event);
+            for (const entry of liveFans) {
+              if (row.seq <= entry.updateCursor || entry.socket.readyState !== WebSocket.OPEN)
+                continue;
+              if (row.seq !== entry.updateCursor + 1n)
+                throw new Error('Missing supplemental update');
+              if (
+                entry.socket.bufferedAmount + Buffer.byteLength(data) >
+                config.WS_MAX_BUFFERED_BYTES
+              ) {
+                metrics.slowDisconnects++;
+                closeFan(entry.socket, REALTIME.close.retry, 'Slow consumer');
+                continue;
+              }
+              entry.socket.send(data, (error) => {
+                if (error) entry.socket.terminate();
+              });
+              entry.updateCursor = row.seq;
+            }
+          }
+          if (
+            liveFans.some(
+              (entry) =>
+                entry.socket.readyState === WebSocket.OPEN &&
+                entry.updateCursor < head.lastUpdateSeq,
+            )
+          )
+            more = true;
+        }
         const high = Number(head.lastSeq);
         const behind = [...hub.fans].filter(
           (entry) => entry.cursor < high && entry.socket.readyState === WebSocket.OPEN,
@@ -313,7 +363,7 @@ export function attachRealtime(
     try {
       const match = await db.match.findUnique({
         where: { id: parsed.data.matchId },
-        select: { lastSeq: true },
+        select: { lastSeq: true, lastUpdateSeq: true },
       });
       if (stopping || socket.destroyed || socket.writableEnded) return;
       if (!match) return reject(socket, 404, 'MATCH_NOT_FOUND');
@@ -323,6 +373,7 @@ export function attachRealtime(
         const hub = matches.get(id) ?? { fans: new Set<Fan>(), cache: [], notified: 0 };
         matches.set(id, hub);
         const fan: Fan = {
+          updateCursor: match.lastUpdateSeq,
           socket: ws,
           cursor: parsed.data.since,
           replayHead: Number(match.lastSeq),
@@ -398,7 +449,13 @@ export function attachRealtime(
       subscriber.subscribe(config.WS_CHANNEL, (message) => {
         if (Buffer.byteLength(message) > REALTIME.notificationBytes) return;
         try {
-          const parsed = ballNotificationSchema.safeParse(JSON.parse(message));
+          const value: unknown = JSON.parse(message);
+          const update = updateNotificationSchema.safeParse(value);
+          if (update.success) {
+            if (matches.has(update.data.matchId)) wake();
+            return;
+          }
+          const parsed = ballNotificationSchema.safeParse(value);
           if (!parsed.success) return;
           const hub = matches.get(parsed.data.matchId);
           if (!hub) return;
@@ -417,6 +474,21 @@ export function attachRealtime(
   wake();
   schedulePublication();
   return {
+    async notify(matchId: string) {
+      wake();
+      try {
+        if (!publisher.isReady) throw new Error('Redis unavailable');
+        await publisher
+          .withCommandOptions({ timeout: config.PUB_COMMAND_TIMEOUT_MS, rejectInFlight: true })
+          .publish(
+            config.WS_CHANNEL,
+            JSON.stringify(updateNotificationSchema.parse({ type: 'update', matchId })),
+          );
+      } catch {
+        metrics.failures++;
+        logger.error('realtime.update.hint_failed');
+      }
+    },
     snapshot: () => ({
       ...metrics,
       active: wss.clients.size,

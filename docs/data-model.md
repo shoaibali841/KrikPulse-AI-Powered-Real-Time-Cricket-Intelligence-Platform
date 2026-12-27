@@ -3,7 +3,8 @@
 The User model is implemented in PHASE-02; see [actual auth schema](authentication.md).
 The table below is the original multi-phase blueprint. The implemented PHASE-03
 schema and later phase differences are recorded at the end of this document;
-chat, AI and push remain planning only. PK and unique keys imply indexes.
+PHASE-06 chat/commentary differences appear below; push remains planning only.
+PK and unique keys imply indexes.
 FK references target the named PK unless noted. Use stable IDs, UTC timestamps and
 restricted deletes for historical references. Validate cross-row invariants in the
 same transaction. Store facts once and rebuild projections from them.
@@ -103,3 +104,20 @@ Pending rows have null points/settledAt. Settled rows have 0/3/10 points and a
 timestamp; void rows have zero and a timestamp. No separate Settlement or
 leaderboard table is needed. Aggregation reads a repeatable-read snapshot of the
 latest cycle. Existing rows, migrations and Ball publication tracking are preserved.
+
+## PHASE-06 chat and AI persistence
+
+Additive migration `202612270001_social_ai` adds ChatMessage (UUID, match/user FKs,
+approved text and database timestamp), Commentary (match/ballSeq composite PK and
+Ball FK, text, ai/fallback source, update timestamp), and MatchUpdate (match/seq PK,
+validated event JSON). History indexes support bounded chronological reads.
+Match.lastUpdateSeq is independent of lastSeq; the same match lock orders
+supplemental event commits. No ball frame or cricket sequence changes.
+
+Ball defaults enqueue commentary durably, including pre-existing deliveries.
+Pending index, next-at time, capped attempt counter and UUID lease/expiry support
+bounded claims and recovery. Fenced completion prevents stale workers overwriting
+accepted output. Repeated fallback attempts create no duplicate event; a later
+validated AI selection replaces fallback at the same identity. All FKs restrict
+deletion. MatchUpdate and history currently have no automatic retention/pruning;
+deployment needs a reviewed storage policy. No InningsSummary table is implemented.

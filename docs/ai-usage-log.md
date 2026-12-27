@@ -1,5 +1,29 @@
 # AI usage log
 
+## PHASE-06 implementation - 2026-12-27
+
+OpenAI Codex implemented backend M5/M6: shared-rate-limited moderated chat,
+Gemini fact selection with deterministic rendering, grounded Q&A and asynchronous
+durable commentary with labelled fallback/recovery. No new external library or
+PHASE-07 UI; G2 deferred to prioritize mandatory functionality. PostgreSQL/Redis
+were real; AI responses were controlled test doubles only. No live key/model was
+configured and no real-provider success is claimed.
+
+Focused tests passed 10/10 and regression passed 168/168 (all previous 158 retained).
+Typechecks (15 tasks), builds (9), lint and Prisma validation passed. The modified
+transport justified one new 50-client/two-API load check: all 1,450 deliveries,
+maximum recordedAt latency 183 ms, zero loss/duplicates/order errors. Isolated
+migration preceded normal migration; existing-record fingerprints matched. Tests
+cleaned only owned isolated fixtures. See [the report](phase-06-report.md) for
+transient failures, exact evidence, configuration, security checks and limitations.
+
+The human brief reports PHASE-01-05 committed/pushed, hosted CI passed and PHASE-05
+human acceptance passed. PHASE-06 human/provider review remains pending. The
+implementation uses AI-selected verified sentences rather than unrestricted prose;
+labelled fallback is never counted as AI coverage. No credentials, database resets,
+shared Redis flushes, staging, commits or pushes were introduced. Recommendation:
+GO for human backend review; real provider and deployment acceptance remain open.
+
 ## PHASE-05 implementation — 2026-12-26
 
 OpenAI Codex implemented persistent M4 fan predictions, shared transactional locking,

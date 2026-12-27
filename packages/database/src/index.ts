@@ -5,6 +5,7 @@ export { Prisma, PrismaClient } from './generated/prisma/client.js';
 export * from './cricket.js';
 export * from './publication.js';
 export * from './predictions.js';
+export * from './social.js';
 
 // One client per process owner, never per request. The owner connects/disconnects.
 export function createDatabase(config: DatabaseEnv) {

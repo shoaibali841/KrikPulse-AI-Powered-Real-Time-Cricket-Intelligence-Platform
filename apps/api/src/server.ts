@@ -8,6 +8,9 @@ import { createAuthLimiter } from './rate-limit.js';
 import { parseSimulatorEnv, parseRealtimeEnv } from '@krikpulse/config';
 import { createMatchRouter } from './matches.js';
 import { attachRealtime } from './realtime.js';
+import { parseAiEnv } from '@krikpulse/config';
+import { createGeminiProvider } from '@krikpulse/ai';
+import { createSocialRouter, createSocialLimiter } from './social.js';
 
 const logger = createLogger('api');
 let cleanup = async () => {};
@@ -16,14 +19,21 @@ try {
   const config = parseApiEnv(process.env);
   const authConfig = parseAuthEnv(process.env);
   const realtimeConfig = parseRealtimeEnv(process.env);
+  const aiConfig = parseAiEnv(process.env);
+  const provider = createGeminiProvider(aiConfig);
+  const socialLimiter = createSocialLimiter(authConfig, aiConfig, () =>
+    logger.error('social.redis.unavailable'),
+  );
   const db = createDatabase(parseDatabaseEnv(process.env));
   const limiter = createAuthLimiter(authConfig, () => logger.error('redis.unavailable'));
   cleanup = async () => {
     if (limiter.redis.isOpen) limiter.redis.destroy();
+    if (socialLimiter.redis.isOpen) socialLimiter.redis.destroy();
     await db.$disconnect();
   };
   await db.$connect();
   await limiter.redis.connect();
+  void socialLimiter.redis.connect().catch(() => logger.error('social.redis.failed'));
   const authRouter = await createAuthRouter(db, authConfig, limiter.middleware);
   const server = createServer(
     createApp(
@@ -31,6 +41,9 @@ try {
       logger,
       authRouter,
       createMatchRouter(db, authConfig, parseSimulatorEnv(process.env)),
+      createSocialRouter(db, authConfig, aiConfig, provider, socialLimiter, (id) =>
+        realtime.notify(id),
+      ),
     ),
   );
   const realtime = attachRealtime(server, db, config, authConfig, realtimeConfig, logger);

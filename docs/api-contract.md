@@ -1,6 +1,6 @@
 # Krikbuzz Live contract register
 
-H, S, L, M, D, W, P, R and X are implemented. `GET /api/auth/me` adds a protected current-user lookup
+H, S, L, M, D, W, P, R, C, Q and X are implemented. `GET /api/auth/me` adds a protected current-user lookup
 returning `{id,email,name,role}`. See [authentication](authentication.md) for validation,
 status codes, JWT policy and limits. Keys are internal references. The official
 columns preserve the supplied contract. A dash means unspecified. Use
@@ -21,7 +21,7 @@ on X is explicitly prescribed per route. Keep evaluator paths and JSON fields un
 | Q   | `POST /api/matches/:id/ask`              | `{"question":"..."}`                    | `{"answer":"..."}`                                         |
 | X   | `POST /api/matches/:id/simulate`         | id                                      | Admin only                                                 |
 
-## Proposed behavior and contract tests
+## Behavior and contract tests
 
 ### PHASE-03 match contracts
 
@@ -70,8 +70,8 @@ tokens into reports or shell history shared with others.
 
 ### Remaining proposed behavior
 
-H remains unchanged. S, L, M, D and X describe implemented behavior; other feature responses
-remain proposals. Use JSON, validate server-side, reject unknown write fields,
+H remains unchanged. Phase-specific sections below supersede the original response
+proposals in this table. Use JSON, validate server-side, reject unknown write fields,
 require an existing match for id, and validate a single nonnegative safe integer cursor.
 Return 400 for invalid input, 401 for missing/invalid bearer, 403 for wrong role,
 404 for unknown resources, 503 for unavailable dependencies. Authenticated identity
@@ -122,3 +122,32 @@ after a ball with overComplete or inningsComplete. Settlement commits with that
 ball, so a subsequent R read includes its award. Coalesce concurrent fetches and
 discard older responses using (cycleId,version). The flat ball protocol is unchanged;
 no extra leaderboard frame or full frontend UI is implemented in this phase.
+
+## PHASE-06 chat and AI
+
+POST C accepts exactly {text}; POST Q exactly {question}. Both require a current
+fan role (401 without valid identity, 403 for admin), normalized nonempty text of
+at most 500 characters, no query parameters and an existing match (404). Invalid
+input gives 400 INVALID_REQUEST. Chat success is 201 {message}; Q success is 200
+{answer}. Chat verdict rejection is 422 CHAT_REJECTED, unavailable moderation is
+503 MODERATION_UNAVAILABLE, and Q provider failure is 503 AI_UNAVAILABLE.
+
+Shared Redis limits five chat attempts per ten seconds per fan across matches,
+including rejected/provider-failed attempts. Exceeded limits give 429 RATE_LIMITED;
+Redis failure gives 503 SOCIAL_UNAVAILABLE. Q uses separate configurable limits
+(default five attempts per minute). Chat retry has no idempotency key: retrying a
+committed request after a lost HTTP response can create a second message.
+
+Public GET /api/matches/:id/chat returns {messages:[...]}; public GET
+/api/matches/:id/commentary returns {commentary:[...]}. Both accept no query and
+return Cache-Control: no-store, bounded by SOCIAL_HISTORY_LIMIT (default 50). Chat
+returns the latest entries in ascending createdAt/id order; commentary uses ballSeq.
+Message DTO: {id,matchId,userId,name,text,createdAt}. Commentary DTO:
+{matchId,ballSeq,text,source,updatedAt}, with source ai or fallback and ISO timestamps.
+No emails, credentials or private account fields appear. Render text as plain text.
+
+Q answers use only current-cycle stored facts. Unsupported questions receive
+"That information is unavailable in the stored match facts." Gemini selects
+verified fact IDs and server code renders their sentences; free-form model prose
+is never returned. Commentary uses the same constrained selection for each ball.
+See [AI boundaries](ai-architecture.md) and [realtime integration](websocket-protocol.md#phase-06-supplemental-events).

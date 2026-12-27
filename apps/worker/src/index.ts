@@ -3,10 +3,13 @@ import {
   parseWorkerEnv,
   parseSimulatorEnv,
   parseDatabaseEnv,
+  parseAiEnv,
 } from '@krikpulse/config';
 import { createDatabase } from '@krikpulse/database';
 import { createLogger } from '@krikpulse/logger';
 import { runSimulator } from './simulator.js';
+import { createGeminiProvider } from '@krikpulse/ai';
+import { runCommentary } from './commentary.js';
 
 const logger = createLogger('worker');
 let cleanup = async () => {};
@@ -36,7 +39,20 @@ try {
   });
   await db.$connect();
   logger.info('worker.started', { environment: env.NODE_ENV, intervalMs: config.SIM_INTERVAL_MS });
-  await runSimulator(db, config, logger, controller.signal);
+  const aiConfig = parseAiEnv(process.env);
+  const commentary = runCommentary(
+    db,
+    createGeminiProvider(aiConfig),
+    aiConfig,
+    logger,
+    controller.signal,
+  );
+  try {
+    await runSimulator(db, config, logger, controller.signal);
+  } finally {
+    controller.abort();
+    await commentary;
+  }
   await cleanup();
   if (deadline) clearTimeout(deadline);
   if (process.connected) process.disconnect();

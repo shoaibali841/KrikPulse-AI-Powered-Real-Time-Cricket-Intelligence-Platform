@@ -23,7 +23,10 @@ CI-03 for a9e45df is human-confirmed screenshot evidence; deployment remains unv
 PHASE-04 adds native WebSocket replay, durable publication tracking and Redis
 cross-instance distribution. See [the report](docs/phase-04-report.md),
 [protocol/configuration](docs/websocket-protocol.md) and [ADR-007](docs/decisions/ADR-007.md).
-Predictions, leaderboards, chat and all AI features are **pending**.
+PHASE-05 implements prediction/leaderboard APIs. PHASE-06 implements moderated
+chat, shared limits, asynchronous commentary and grounded match Q&A. See
+[PHASE-06 setup and evidence](docs/phase-06-report.md); real Gemini verification
+is pending, and deterministic fallback does not count as AI acceptance.
 The existing landing page is preserved; a match UI is deferred. It does not display
 invented scores or imply that these features are available.
 
@@ -40,13 +43,13 @@ See [dependency decisions](docs/dependencies.md) and the workspace lockfile.
 
 - `apps/web`: landing and signup/login pages on port 3000; in-memory sessions.
 - `apps/api`: Express HTTP server and native WebSocket hub on port 4000 by default.
-- `apps/worker`: sequential, database-coordinated demo simulator; no AI jobs.
+- `apps/worker`: database-coordinated simulator and independent durable commentary loop.
 - `packages/config`: runtime server configuration validation.
 - `packages/contracts`: health, authentication, cricket state and delivery schemas/types.
 - `packages/logger`: small structured JSON logger.
 - `packages/database`: Prisma 7 users, cricket persistence, atomic advancement and migrations.
 - `packages/cricket-engine`: pure scoring, strike, extras, completion and result logic.
-- `packages/ai`: reserved boundary with no runtime behavior.
+- `packages/ai`: bounded Gemini adapter and verified fact selection.
 - `tests/contract`, `tests/integration`: executable foundation tests.
 - `docs`: contracts, rules, traceability, ADRs and AI usage log.
 - `.github/workflows/ci.yml`: Linux verification pipeline.
@@ -61,7 +64,8 @@ Future feature directories will be created when code needs them. See [architectu
 - A running Docker Engine and Docker Compose with support for `up --wait` for local infrastructure.
 - Available localhost ports 3000, 4000, 5433 and 6380.
 
-Local database credentials and a generated JWT secret are required. No AI key is needed.
+Local database credentials and a generated JWT secret are required. Gemini key/model
+are required for real AI behavior; ordinary automated tests need no live AI key.
 
 ## Local setup
 
@@ -177,19 +181,19 @@ API, worker and Prisma read the root .env outside production. Existing environme
 
 Set PORT in the shell to change the Next port (default 3000) and update WEB_ORIGIN accordingly. API_REQUEST_TIMEOUT_MS defaults to 30000. API_HEADERS_TIMEOUT_MS defaults to 10000 and must fit within the request deadline. API_SHUTDOWN_TIMEOUT_MS defaults to 10000. Each takes positive integer milliseconds up to 2147483647.
 
-| Variable                                      | Use in this phase                                                    |
-| --------------------------------------------- | -------------------------------------------------------------------- |
-| NODE_ENV                                      | Validated enum for API/worker; framework-managed for web             |
-| API_PORT                                      | Validated integer 1-65535; default 4000                              |
-| WEB_ORIGIN                                    | Exact origin, no trailing slash. Local default http://localhost:3000 |
-| DATABASE_URL                                  | Required PostgreSQL connection for API, provisioning and migrations  |
-| REDIS_URL                                     | Required Redis connection for shared authentication rate limits      |
-| JWT_SECRET                                    | Required random signing key, at least 64 hexadecimal characters      |
-| GEMINI_API_KEY, GEMINI_MODEL                  | Reserved, optional, unused until AI is built                         |
-| NEXT_PUBLIC_API_URL                           | Public HTTP(S) URL, validated separately                             |
-| NEXT_PUBLIC_WS_URL                            | Public WS(S) URL; socket endpoint is not implemented                 |
-| POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB | Required by Compose; example values are local-only                   |
-| POSTGRES_PORT, REDIS_PORT                     | Local host ports, default 5433/6380                                  |
+| Variable                                      | Use in this phase                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------------- |
+| NODE_ENV                                      | Validated enum for API/worker; framework-managed for web                   |
+| API_PORT                                      | Validated integer 1-65535; default 4000                                    |
+| WEB_ORIGIN                                    | Exact origin, no trailing slash. Local default http://localhost:3000       |
+| DATABASE_URL                                  | Required PostgreSQL connection for API, provisioning and migrations        |
+| REDIS_URL                                     | Required Redis connection for shared authentication rate limits            |
+| JWT_SECRET                                    | Required random signing key, at least 64 hexadecimal characters            |
+| GEMINI_API_KEY, GEMINI_MODEL                  | Private provider configuration; see PHASE-06 report for operational limits |
+| NEXT_PUBLIC_API_URL                           | Public HTTP(S) URL, validated separately                                   |
+| NEXT_PUBLIC_WS_URL                            | Public WS(S) URL; socket endpoint is not implemented                       |
+| POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB | Required by Compose; example values are local-only                         |
+| POSTGRES_PORT, REDIS_PORT                     | Local host ports, default 5433/6380                                        |
 
 Only consumed configuration is validated. Future features must validate their own
 required credentials before starting. Public Next variables are embedded at build

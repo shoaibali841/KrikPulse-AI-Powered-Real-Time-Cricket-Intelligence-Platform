@@ -186,3 +186,40 @@ export function parseSimulatorEnv(input: Record<string, string | undefined>) {
   return result.data;
 }
 export type SimulatorEnv = ReturnType<typeof parseSimulatorEnv>;
+
+const ai = z
+  .object({
+    AI_PROVIDER: z.literal('gemini').default('gemini'),
+    GEMINI_API_KEY: z.string().max(512).default(''),
+    GEMINI_MODEL: z
+      .string()
+      .regex(/^[a-zA-Z0-9._-]*$/)
+      .max(100)
+      .default(''),
+    AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(3000),
+    AI_RETRIES: z.coerce.number().int().min(0).max(2).default(1),
+    AI_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),
+    AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(64).max(2048).default(256),
+    AI_RESPONSE_BYTES: z.coerce.number().int().min(1024).max(65536).default(16384),
+    AI_RETRY_BASE_MS: z.coerce.number().int().min(50).max(5000).default(250),
+    COMMENTARY_POLL_MS: z.coerce.number().int().min(100).max(60000).default(1000),
+    COMMENTARY_LEASE_MS: z.coerce.number().int().min(1000).max(300000).default(30000),
+    COMMENTARY_RETRY_MAX_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
+    SOCIAL_HISTORY_LIMIT: z.coerce.number().int().min(1).max(100).default(50),
+    ASK_RATE_MAX: z.coerce.number().int().min(1).max(30).default(5),
+    SOCIAL_REDIS_QUEUE_MAX: z.coerce.number().int().min(1).max(10000).default(100),
+    ASK_RATE_WINDOW_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
+  })
+  .refine(
+    (c) => c.COMMENTARY_LEASE_MS > (c.AI_TIMEOUT_MS + c.AI_RETRY_BASE_MS * 4) * (c.AI_RETRIES + 1),
+  );
+export function parseAiEnv(input: Record<string, string | undefined>) {
+  const result = ai.safeParse(input);
+  if (!result.success)
+    throw new Error(
+      'Invalid AI configuration: ' +
+        result.error.issues.map((issue) => issue.path.join('.')).join(', '),
+    );
+  return result.data;
+}
+export type AiEnv = ReturnType<typeof parseAiEnv>;

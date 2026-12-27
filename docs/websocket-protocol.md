@@ -93,4 +93,26 @@ duplicate hints, reconciled rows above the last hint (`repaired`, including repl
 slow closes, total frames and recordedAt latency sum/max. Latency here includes
 historical replay and is not a live-performance histogram. The acceptance harness
 measures steady-state distributions separately. Health remains exactly
-`{"status":"ok"}`. Chat, commentary and leaderboard frames are not implemented.
+`{"status":"ok"}`. Leaderboard frames are not implemented.
+
+## PHASE-06 supplemental events
+
+The same public read-only connection now also carries `{type:"chat",message}`
+and `{type:"commentary",commentary}`; DTOs are documented in the
+[API contract](api-contract.md#phase-06-chat-and-ai). Ball frames and their `since`
+cursor remain unchanged. Clients must dispatch by type before applying ball
+sequence checks. Commentary may arrive before its referenced ball during replay;
+retain it by ballSeq until the ball is available.
+
+Chat/commentary commits append MatchUpdate under the match lock. Each active hub
+reads bounded shared pages using a separate per-connection cursor; Redis chat
+hints accelerate reconciliation. Commentary and missed hints are recovered by
+the existing periodic PostgreSQL poll. Socket buffer limits apply to all frames.
+Supplemental events do not consume ball sequence numbers.
+
+On reconnect, open the socket first, then fetch bounded GET chat/commentary history.
+Merge chat by message.id and commentary by (matchId,ballSeq), keeping the latest
+updatedAt. The socket starts supplemental delivery from its connection-time head;
+`since` replays balls only. History returns at most SOCIAL_HISTORY_LIMIT entries,
+not a guarantee to replay every older chat/update. No cross-type ordering beyond
+each stream is promised; no unbounded per-fan queue is introduced.

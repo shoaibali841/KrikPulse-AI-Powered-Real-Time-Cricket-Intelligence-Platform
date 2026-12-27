@@ -1,8 +1,11 @@
 # Proposed implementation gates
 
 PHASE-05 implements P/R, persistent predictions and transactionally settled awards,
-with ball-triggered leaderboard refresh. Human verification remains required;
-see [PHASE-05](phase-05-report.md). PHASE-06 has not started.
+with ball-triggered leaderboard refresh. The PHASE-06 brief reports PHASE-01–05
+committed/pushed, hosted CI passed and PHASE-05 human verification passed.
+PHASE-06 implements backend chat, moderation, grounded commentary and Q&A;
+see [PHASE-06](phase-06-report.md) for measured checks and pending real-provider
+verification. G2 is deferred to protect mandatory scope. PHASE-07 has not started.
 
 Progress update, PHASE-04: the approved brief brings native hub and Redis G1
 backend distribution into this phase. Local two-instance acceptance is recorded

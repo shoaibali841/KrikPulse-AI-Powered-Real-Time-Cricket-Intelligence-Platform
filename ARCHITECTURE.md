@@ -20,8 +20,9 @@ flowchart LR
   Client -->|Native WebSocket| API
   API -->|Committed Ball claims and ordered replay| DB
   API <-->|Publication hints| Redis
-  Worker -. future BullMQ jobs .-> Redis
-  Worker -. future provider requests .-> AI[AI provider]
+  Worker -->|Leased ball commentary| DB
+  Worker -->|Verified delivery facts| AI[Gemini provider]
+  API -->|Moderation and grounded questions| AI
 ```
 
 Solid arrows describe implemented request paths. Dotted arrows are proposals.
@@ -36,17 +37,17 @@ awaits each tick, retries with capped backoff, and resumes the durable head afte
 restart. See [ADR-006](docs/decisions/ADR-006.md) for transaction and schema details.
 The explicit demo seed contains fictional identities only. PHASE-03 did not add
 WebSocket publication; PHASE-04 now implements it via Ball metadata and Redis.
-There is no runtime seed or AI behavior. PHASE-05 adds persistent predictions and settlement.
+There is no runtime seed. PHASE-05 adds predictions and settlement; PHASE-06 adds grounded AI.
 
 | Unit           | Responsibility                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------- |
 | web            | Presentation, accessible interaction, future connection/replay state; no server secrets  |
 | api            | HTTP lifecycle, authentication/authorization, native WebSockets and reliable publication |
-| worker         | Persistent simulator scheduling; future commentary and innings-summary jobs              |
+| worker         | Persistent simulator scheduling and separately leased commentary work                    |
 | cricket-engine | Pure deterministic scoring/rules; no I/O or AI                                           |
 | contracts      | Shared health, authentication, cricket state and delivery schemas                        |
 | database       | User/cricket schema, migrations, client lifecycle and locked PostgreSQL advancement      |
-| ai             | Future server-only provider abstraction with grounded inputs, timeouts and budgets       |
+| ai             | Server-only Gemini adapter with verified fact selection and bounded requests             |
 | config         | Validated consumed runtime settings; no global import-time server initialization         |
 | logger         | Structured metadata logging; callers must exclude user payloads and secrets              |
 
@@ -59,8 +60,9 @@ is implemented. Empty directory trees and mock working features are intentionall
 The User model is migrated for M1. [Authentication architecture](docs/authentication.md)
 documents fields, constraints, password/token policy, rate limits and provisioning.
 Team, Player, Match, MatchCycle, Innings, Over and Ball are implemented for M2/SIM.
-Chat and AI models remain proposals. Predictions now persist choices and awards. Ball publication metadata now
-provides the durable outbox without a separate event table.
+Predictions persist choices and awards. ChatMessage, Commentary and MatchUpdate
+support moderated chat and asynchronous AI updates. Ball columns hold durable
+publication and commentary work; MatchUpdate holds ordered supplemental events.
 
 See the [proposed ER diagram and constraints](docs/data-model.md). A stable match owns multiple cycles. Each cycle has innings and overs. A delivery belongs to an over and is uniquely identified by match and seq. Preserve seq across cycles. Refer to [scoring and simulator rules](docs/cricket-rules.md).
 
@@ -92,15 +94,18 @@ detect gaps. Backfill from durable storage, bound replay pages/buffers, and rest
 the handshake on overflow. Reconcile periodically so a dropped pub/sub event does
 not strand a connected client. Confirm retention, resets and error frames before implementation.
 
-## Proposed AI grounding
+## Implemented AI grounding (PHASE-06)
 
-Deterministic code owns scoring and prediction settlement. AI commentary runs
-after ball commit and never delays fan-out. Answers receive only authorized match
-facts with explicit sequence/innings ranges; unsupported questions get a clear
-insufficient-evidence response. Persist model/prompt version and source range.
-Treat chat/question text as untrusted content; never grant tools or expose secrets.
-Use timeouts, retry limits, deduplication, token budgets, moderation and deterministic
-fallbacks. No provider is called in this phase.
+Deterministic code owns scoring and prediction settlement. A separate worker loop
+claims committed Ball work with expiring, fenced leases. Gemini selects verified
+fact IDs; server code renders the corresponding sentences, including every number.
+Questions use a consistent match/cycle snapshot; unsupported questions return an
+explicit unavailable answer. No tools or generated SQL are permitted. Moderation
+uses a strict boolean verdict and fails closed. Shared Redis limits chat to five
+attempts per ten seconds per fan across matches and API instances. Commentary
+fallbacks remain labelled and retryable; they do not count as AI coverage.
+See [AI boundaries and limitations](docs/ai-architecture.md). Real Gemini verification
+is pending; automated tests use controlled provider doubles only.
 
 ## Security and reliability
 
@@ -125,7 +130,7 @@ requested protocol with less abstraction but requires custom replay/backpressure
 PostgreSQL transactions simplify durable ordering; Redis reduces multi-instance
 fan-out coupling but is not a replay log. Async AI improves delivery latency but
 requires eventual UI updates and retry-safe jobs. The database package migrates only
-users and cricket models, including PHASE-04 Ball publication metadata; future domain migrations follow their feature phases.
+users, cricket, predictions and PHASE-06 chat/commentary models; later migrations follow their feature phases.
 
 See ADR-001 through [ADR-007](docs/decisions/ADR-007.md). PHASE-04 implements durable
 Ball publication, Redis distribution and shared ordered catch-up. See the measured

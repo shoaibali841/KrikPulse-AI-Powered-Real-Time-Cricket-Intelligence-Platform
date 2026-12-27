@@ -12,6 +12,7 @@ export function createApp(
   logger: Logger = createLogger('api'),
   authRouter?: Router,
   matchRouter?: Router,
+  socialRouter?: Router,
 ): express.Express {
   const app = express();
   app.disable('x-powered-by');
@@ -39,6 +40,7 @@ export function createApp(
   });
   if (authRouter) app.use(authRouter);
   if (matchRouter) app.use(matchRouter);
+  if (socialRouter) app.use(socialRouter);
   app.use((_req, res) => {
     res.status(404).json({
       error: { code: 'NOT_FOUND', message: 'Route not found', requestId: res.locals.requestId },

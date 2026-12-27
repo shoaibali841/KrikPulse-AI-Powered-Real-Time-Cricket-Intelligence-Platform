@@ -66,6 +66,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@krikpulse/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@krikpulse/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -146,6 +149,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@krikpulse/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@krikpulse/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -163,7 +169,17 @@ importers:
         specifier: 4.23.16
         version: 4.23.16
 
-  packages/ai: {}
+  packages/ai:
+    dependencies:
+      '@krikpulse/config':
+        specifier: workspace:*
+        version: link:../config
+      '@krikpulse/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/config:
     dependencies:
