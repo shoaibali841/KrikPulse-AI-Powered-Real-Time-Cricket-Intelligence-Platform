@@ -96,7 +96,7 @@ export function AuthForm({ mode }: { mode: 'signup' | 'login' }) {
           <>
             <p>
               {signup
-                ? 'Create your fan account. Live match features are still in development.'
+                ? 'Create your fan account to predict, chat and ask the match.'
                 : 'Log in to your KrikPulse account.'}
             </p>
             <form onSubmit={submit} aria-busy={busy}>

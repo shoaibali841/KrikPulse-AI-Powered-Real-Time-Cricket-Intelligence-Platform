@@ -196,6 +196,24 @@ describe('social endpoints and durable processing', () => {
     const other = await fixture();
     expect(await matchFacts(db, other)).not.toHaveProperty('runRate');
   });
+  it('makes new commentary immediately claimable despite an ahead-of-database application clock', async () => {
+    const id = await fixture();
+    // Fake only Date; database I/O and timeout timers remain real.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2100-01-01T00:00:00.000Z'));
+    try {
+      await ball(id);
+    } finally {
+      vi.useRealTimers();
+    }
+    const row = await db.ball.findUniqueOrThrow({
+      where: { matchId_seq: { matchId: id, seq: 1n } },
+    });
+    expect(row.commentaryNextAt).toEqual(row.recordedAt);
+    const claims = await claimCommentary(db, 1, ai.COMMENTARY_LEASE_MS, id);
+    expect(claims).toHaveLength(1);
+    expect(claims[0]?.commentaryLease).toBeTruthy();
+  });
   it('persists one commentary record across competing claims and repeated processing', async () => {
     const id = await fixture();
     await ball(id);

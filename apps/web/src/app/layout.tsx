@@ -6,7 +6,7 @@ import { AuthProvider } from '../components/auth-provider';
 export const metadata: Metadata = {
   title: 'KrikPulse — Every Ball. Every Fan. In Sync.',
   description:
-    'AI-Powered Real-Time Cricket Intelligence Platform. Foundation for the Krikbuzz Live - India AI Open 2026 challenge.',
+    'Follow live simulated cricket, predict the next over, join the fans and explore grounded match AI.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

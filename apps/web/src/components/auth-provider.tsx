@@ -10,6 +10,7 @@ const AuthContext = createContext<{
   session: Session | null;
   signIn: (value: AuthResponse) => void;
   logout: () => void;
+  expire: (token: string) => void;
 } | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -28,6 +29,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession({ ...value, expiresAt: claims.exp * 1000 });
     setNotice('You are signed in.');
   }
+  function expire(token: string) {
+    setSession((current) => (current?.token === token ? null : current));
+    setNotice('Your session expired. Please log in again.');
+  }
   useEffect(() => {
     if (!session) return;
     const expire = () => {
@@ -45,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [session]);
   return (
-    <AuthContext.Provider value={{ session, signIn, logout }}>
+    <AuthContext.Provider value={{ session, signIn, logout, expire }}>
       {children}
       <p className="session-notice" role="status">
         {notice}
@@ -64,7 +69,9 @@ export function AuthNavigation() {
     <nav className="auth-nav" aria-label="Account">
       {session ? (
         <>
-          <span>Signed in as {session.user.name}</span>
+          <span>
+            Signed in as {session.user.name} <small>({session.user.role})</small>
+          </span>
           <button onClick={logout}>Log out</button>
         </>
       ) : (

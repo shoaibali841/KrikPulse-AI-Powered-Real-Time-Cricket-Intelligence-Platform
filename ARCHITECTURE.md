@@ -3,7 +3,7 @@
 ## Implemented foundation
 
 Three applications share strict ESM TypeScript packages in a pnpm/Turbo workspace.
-Next serves the branded landing page and signup/login forms with in-memory sessions.
+Next serves the responsive match centre and signup/login forms with in-memory sessions.
 Express exposes process liveness, PostgreSQL-backed bearer authentication and match REST APIs.
 A separate Node HTTP server owns startup/shutdown and the native WebSocket upgrade
 boundary. The worker advances persistent demo cricket with signal handlers. PostgreSQL and Redis are
@@ -11,7 +11,7 @@ local Compose services; the API uses PostgreSQL for users and Redis for auth lim
 
 ```mermaid
 flowchart LR
-  Fan[Fan browser] --> Web[Next.js landing and auth pages]
+  Fan[Fan browser] --> Web[Next.js match centre and auth pages]
   Client[HTTP client] --> API[Express health, auth and match API]
   Web -->|Authentication REST| API
   API -->|Users, roles, match reads and admin advancement| DB[(PostgreSQL)]
@@ -175,3 +175,26 @@ cycle and sorts points descending, UUID ascending for ties. Existing ball frames
 trigger REST refresh after over/innings completion; settlement is already committed
 when the frame becomes visible. No new WebSocket frame or separate cache is needed.
 See [PHASE-05 rules and evidence](docs/phase-05-report.md).
+
+## PHASE-07 browser integration
+
+The home page renders a client match centre beneath the existing authentication
+provider. Match selection remounts its connection scope. useMatch initializes from
+validated REST snapshots/history, preserves a contiguous ball cursor, and opens
+native WebSocket replay from that cursor. Gaps/invalid frames close the socket
+and retry with capped jittered exponential backoff. Cleanup aborts requests and
+closes sockets/timers; stale scores remain visible during connection failures.
+
+Chat/commentary history is fetched after socket open and merged by stable identity;
+commentary uses updatedAt and source to replace fallback safely. Supplemental
+frames never advance the ball cursor. Retained ball/chat/commentary arrays are
+bounded by NEXT_PUBLIC_HISTORY_LIMIT. Initial full ball history is still an
+unbounded HTTP payload under the existing backend contract. Leaderboards refresh
+on connection, cycle, over/innings completion and accepted predictions, with
+coalesced reads and cycle/version guards. Match metadata refreshes on transitions.
+
+useAction performs explicit authenticated writes with cancellation, a synchronous
+in-flight guard and safe HTTP errors; 401 expires the in-memory session. Chat
+writes are never automatically retried. Tokens remain absent from storage and
+socket URLs. No backend contracts/services or dependencies changed.
+See [PHASE-07 report](docs/phase-07-report.md) for acceptance limits.

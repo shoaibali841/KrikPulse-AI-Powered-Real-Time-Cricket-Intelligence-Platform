@@ -5,7 +5,10 @@ with ball-triggered leaderboard refresh. The PHASE-06 brief reports PHASE-01–0
 committed/pushed, hosted CI passed and PHASE-05 human verification passed.
 PHASE-06 implements backend chat, moderation, grounded commentary and Q&A;
 see [PHASE-06](phase-06-report.md) for measured checks and pending real-provider
-verification. G2 is deferred to protect mandatory scope. PHASE-07 has not started.
+verification. G2 is deferred to protect mandatory scope. PHASE-07 implements the responsive match centre and fan integrations; REVIEW-07
+browser/accessibility acceptance is pending. See [the report](phase-07-report.md).
+The supplied brief reports PHASE-01 through PHASE-06 CI passed (workflow #7).
+PHASE-08 deployment has not started.
 
 Progress update, PHASE-04: the approved brief brings native hub and Redis G1
 backend distribution into this phase. Local two-instance acceptance is recorded

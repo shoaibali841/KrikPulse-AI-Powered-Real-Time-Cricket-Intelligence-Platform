@@ -204,7 +204,15 @@ export async function advanceMatch(
         recordedAt: recordedAt.toISOString(),
       });
       await tx.ball.create({
-        data: { matchId, seq, overId: over.id, recordedAt, event: json(event) },
+        // Claims use PostgreSQL time; Prisma's now() default uses the application clock.
+        data: {
+          matchId,
+          seq,
+          overId: over.id,
+          recordedAt,
+          commentaryNextAt: recordedAt,
+          event: json(event),
+        },
       });
       await tx.innings.update({
         where: { id: innings.id },

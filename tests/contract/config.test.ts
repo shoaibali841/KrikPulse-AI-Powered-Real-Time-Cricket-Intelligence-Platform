@@ -57,7 +57,13 @@ describe('environment configuration', () => {
   });
   it('keeps development URLs and embedded credentials out of production', () => {
     const schema = publicSchema(true);
-    expect(schema.parse({})).toEqual({ NEXT_PUBLIC_AUTH_TIMEOUT_MS: 15000 });
+    expect(schema.parse({})).toEqual({
+      NEXT_PUBLIC_AUTH_TIMEOUT_MS: 15000,
+      NEXT_PUBLIC_LIVE_TIMEOUT_MS: 15000,
+      NEXT_PUBLIC_RECONNECT_BASE_MS: 500,
+      NEXT_PUBLIC_RECONNECT_MAX_MS: 15000,
+      NEXT_PUBLIC_HISTORY_LIMIT: 100,
+    });
     for (const url of [
       'http://localhost:4000',
       'https://user:fixture@example.com',

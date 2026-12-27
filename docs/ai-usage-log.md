@@ -1,5 +1,25 @@
 # AI usage log
 
+## PHASE-07 frontend implementation - 2026-12-27
+
+OpenAI Codex implemented the responsive match centre using existing APIs/contracts:
+score/feed, replay/reconnect, predictions/standings, moderated chat, labelled
+commentary and Ask AI. Existing account flows and in-memory tokens remain. No
+backend changes, dependencies, migrations, live Gemini calls or PHASE-08 work.
+
+New frontend tests passed 22/22. Full regression passed 189/190; the one stale
+configuration-default assertion was updated and its 16-case suite passed. Workspace
+lint, 15 typecheck tasks and 9 build tasks passed; a final web build validated the
+expanded public development environment allowlist. HTTP smoke returned 200 for
+home/login/signup and isolated API health/matches. Created processes were stopped.
+Browser setup failed, so no screenshot, viewport, keyboard or screen-reader result
+is claimed. See [the report](phase-07-report.md) for exact evidence and manual steps.
+
+The brief reports prior CI workflow #7 passed. REVIEW-06 real-provider human evidence
+is preserved; sustainable AI quota and full continuous M6 remain unresolved. New
+fixtures are test-only. No database reset, secret edit, staging, commit or push.
+GO for human REVIEW-07; deployment and browser acceptance remain pending.
+
 ## PHASE-06 implementation - 2026-12-27
 
 OpenAI Codex implemented backend M5/M6: shared-rate-limited moderated chat,

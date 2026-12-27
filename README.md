@@ -27,8 +27,11 @@ PHASE-05 implements prediction/leaderboard APIs. PHASE-06 implements moderated
 chat, shared limits, asynchronous commentary and grounded match Q&A. See
 [PHASE-06 setup and evidence](docs/phase-06-report.md); real Gemini verification
 is pending, and deterministic fallback does not count as AI acceptance.
-The existing landing page is preserved; a match UI is deferred. It does not display
-invented scores or imply that these features are available.
+PHASE-07 makes the responsive match centre the home page: live scores, ordered
+replay, predictions, standings, moderated chat, commentary and Ask AI. See
+[frontend setup and review](docs/phase-07-report.md). Browser/accessibility review
+is pending. REVIEW-06 verified real Gemini samples, but sustainable per-ball AI
+quota remains unresolved; full M6 acceptance is not claimed.
 
 ## Stack
 
@@ -41,7 +44,7 @@ See [dependency decisions](docs/dependencies.md) and the workspace lockfile.
 
 ## Structure
 
-- `apps/web`: landing and signup/login pages on port 3000; in-memory sessions.
+- `apps/web`: match centre and signup/login pages on port 3000; in-memory sessions.
 - `apps/api`: Express HTTP server and native WebSocket hub on port 4000 by default.
 - `apps/worker`: database-coordinated simulator and independent durable commentary loop.
 - `packages/config`: runtime server configuration validation.
